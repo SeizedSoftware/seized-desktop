@@ -1,0 +1,40 @@
+//! Everything Seized Desktop draws.
+//!
+//! Windows report what the user chose and leave acting on it to the caller, so
+//! this crate never captures, saves or copies anything itself.
+
+pub mod catalogue;
+pub mod convert;
+pub mod editor;
+pub mod eyedropper;
+pub mod history;
+pub mod menu;
+pub mod monitor;
+pub mod notes;
+pub mod picker;
+pub mod pinned;
+pub mod recording;
+pub mod region;
+pub mod research;
+pub mod ruler;
+pub mod send;
+pub mod settings;
+pub mod space;
+mod theme;
+pub mod timer;
+pub mod toast;
+pub mod video;
+mod widgets;
+mod window;
+
+/// How the user wants to keep a screenshot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Finish {
+    /// Only to the clipboard.
+    Copy,
+    /// Only to a file.
+    Save,
+    Both,
+    /// On the screen, on top of the other windows.
+    Pin,
+}

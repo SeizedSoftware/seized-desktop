@@ -1,0 +1,20 @@
+[package]
+name = "desktop-capture"
+description = "Reads pixels from the screen. The only crate that talks to Wayland's capture protocols."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+desktop-core.workspace = true
+rustix.workspace = true
+smithay-client-toolkit.workspace = true
+thiserror.workspace = true
+wayland-client.workspace = true
+wayland-protocols.workspace = true
+
+[lints]
+workspace = true

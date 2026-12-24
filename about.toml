@@ -1,0 +1,20 @@
+# Licences that cargo-about accepts for the libraries inside the binary. All
+# are compatible with AGPL-3.0-or-later. A dependency with another licence
+# stops the release until it has been looked at.
+accepted = [
+  "MIT",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "CC0-1.0",
+  "ISC",
+  "MPL-2.0",
+  "Unicode-3.0",
+  "Zlib",
+  "AGPL-3.0-or-later",
+]
+targets = ["x86_64-unknown-linux-gnu"]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+private = { ignore = true }

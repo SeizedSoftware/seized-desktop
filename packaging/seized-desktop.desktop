@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Seized Desktop
+Comment=Screenshots and other everyday tools
+Exec=seized-desktop
+Icon=applets-screenshooter
+Terminal=false
+Categories=Utility;
+Keywords=screenshot;capture;record;annotate;

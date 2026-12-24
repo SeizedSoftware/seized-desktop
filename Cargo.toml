@@ -1,0 +1,58 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.21.0"
+edition = "2024"
+rust-version = "1.92"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/SeizedSoftware/seized-desktop"
+publish = false
+
+[workspace.dependencies]
+desktop-annotate = { path = "crates/desktop-annotate" }
+desktop-capture = { path = "crates/desktop-capture" }
+desktop-core = { path = "crates/desktop-core" }
+desktop-history = { path = "crates/desktop-history" }
+desktop-hotkeys = { path = "crates/desktop-hotkeys" }
+desktop-record = { path = "crates/desktop-record" }
+desktop-research = { path = "crates/desktop-research" }
+desktop-ui = { path = "crates/desktop-ui" }
+
+clap = { version = "4.6", features = ["derive"] }
+directories = "6"
+gif = "0.14"
+iced = { version = "0.14", default-features = false, features = ["advanced", "canvas", "image-without-codecs", "wgpu", "tiny-skia", "web-colors", "smol", "wayland"] }
+iced_layershell = { version = "0.19.1", default-features = false }
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "webp"] }
+jiff = "0.2"
+png = "0.18"
+qrcode = { version = "0.14", default-features = false }
+ron = "0.12"
+rqrr = { version = "0.11", default-features = false }
+rustix = { version = "1", features = ["event", "fs", "net", "param", "process", "system"] }
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+smithay-client-toolkit = { version = "0.21.1", default-features = false }
+thiserror = "2"
+tiny-skia = { version = "0.11", default-features = false, features = ["std", "simd"] }
+toml = "1"
+toml_edit = "0.25"
+ttf-parser = "0.25"
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+wl-clipboard-rs = "0.9.5"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+undocumented_unsafe_blocks = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

@@ -1,0 +1,50 @@
+name: Release
+
+# Pushing a tag such as v0.2.0 publishes that version. See docs/releasing.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: check
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev
+      - run: rustup toolchain install
+      - name: Build
+        run: cargo build --release --locked
+      - name: Check that the tag matches the version
+        run: test "$(target/release/seized-desktop --version)" = "seized-desktop ${GITHUB_REF_NAME#v}"
+      # Their licences ask for this next to the binary. Fails on a licence that
+      # about.toml does not list.
+      - name: Collect the licences of the libraries
+        run: |
+          cargo install cargo-about --version 0.9.3 --locked --features cli
+          cargo about generate --locked --fail about.hbs -o THIRD-PARTY.txt
+      - name: Pack
+        run: |
+          name="seized-desktop-$GITHUB_REF_NAME-linux-x86_64"
+          mkdir -p "dist/$name"
+          cp target/release/seized-desktop README.md LICENSE THIRD-PARTY.txt packaging/seized-desktop.desktop "dist/$name/"
+          # The fonts are inside the binary, and their licence must travel along.
+          cp assets/fonts/OFL.txt "dist/$name/IBM-Plex-Mono-OFL.txt"
+          cd dist
+          tar -czf "$name.tar.gz" "$name"
+          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.sha256 --verify-tag --generate-notes

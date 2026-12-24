@@ -1,0 +1,236 @@
+//! How standard widgets look in Seized Desktop.
+
+use iced::{
+    Background, Border, Color, Theme,
+    widget::{button, container, text_editor, text_input},
+};
+
+use super::{INK, MUTED, PANEL, SIGNAL, faded};
+
+/// Around a picture in a catalogue.
+pub fn tile(chosen: bool, marked: bool) -> impl Fn(&Theme) -> container::Style {
+    let edge = match (chosen, marked) {
+        (true, _) => SIGNAL,
+        (_, true) => faded(SIGNAL, 0.5),
+        _ => Color::TRANSPARENT,
+    };
+    move |_| {
+        let light = if chosen || marked { 0.08 } else { 0.0 };
+        container::background(faded(INK, light)).border(Border {
+            color: edge,
+            ..hairline()
+        })
+    }
+}
+
+/// On a picture that is chosen together with others.
+pub fn badge(_: &Theme) -> container::Style {
+    container::background(SIGNAL).border(Border {
+        color: PANEL,
+        width: 2.0,
+        radius: 0.0.into(),
+    })
+}
+
+/// Dims the desktop behind a window.
+pub fn backdrop(_: &Theme) -> container::Style {
+    container::background(faded(Color::BLACK, 0.62))
+}
+
+pub fn panel(_: &Theme) -> container::Style {
+    container::background(faded(PANEL, 0.97)).border(hairline())
+}
+
+/// The recessed screen that drawings appear on.
+pub fn screen(_: &Theme) -> container::Style {
+    container::background(faded(Color::BLACK, 0.45)).border(hairline())
+}
+
+pub fn rule(_: &Theme) -> container::Style {
+    container::background(faded(INK, 0.16))
+}
+
+/// The bar beside a list row. Only the selected row's is visible.
+pub fn marker(selected: bool) -> impl Fn(&Theme) -> container::Style {
+    move |_| container::background(if selected { SIGNAL } else { Color::TRANSPARENT })
+}
+
+pub fn row(selected: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
+    move |_, _| button::Style {
+        background: selected.then(|| Background::Color(faded(INK, 0.08))),
+        text_color: INK,
+        ..button::Style::default()
+    }
+}
+
+pub fn run_button(_: &Theme, status: button::Status) -> button::Style {
+    let (background, text_color) = match status {
+        button::Status::Active => (SIGNAL, PANEL),
+        button::Status::Hovered | button::Status::Pressed => (INK, PANEL),
+        button::Status::Disabled => (faded(INK, 0.08), MUTED),
+    };
+    button::Style {
+        background: Some(Background::Color(background)),
+        text_color,
+        ..button::Style::default()
+    }
+}
+
+/// Around a screenshot that is being edited.
+pub fn studio(_: &Theme) -> container::Style {
+    container::background(faded(Color::BLACK, 0.9))
+}
+
+pub fn line(_: &Theme) -> container::Style {
+    container::background(INK)
+}
+
+pub fn tool(selected: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
+    move |_, status| {
+        let hovered = matches!(status, button::Status::Hovered | button::Status::Pressed);
+        let background = match (selected, hovered) {
+            (true, _) => Some(0.14),
+            (false, true) => Some(0.07),
+            (false, false) => None,
+        };
+        button::Style {
+            background: background.map(|alpha| Background::Color(faded(INK, alpha))),
+            text_color: INK,
+            border: Border {
+                color: if selected { SIGNAL } else { Color::TRANSPARENT },
+                width: 1.0,
+                radius: 0.0.into(),
+            },
+            ..button::Style::default()
+        }
+    }
+}
+
+/// A colour to draw with.
+pub fn swatch(color: Color, selected: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
+    move |_, _| button::Style {
+        background: Some(Background::Color(color)),
+        border: Border {
+            color: if selected { INK } else { faded(INK, 0.25) },
+            width: if selected { 3.0 } else { 1.0 },
+            radius: 0.0.into(),
+        },
+        ..button::Style::default()
+    }
+}
+
+/// A button that shows a key combination.
+pub fn key(_: &Theme, status: button::Status) -> button::Style {
+    let hovered = matches!(status, button::Status::Hovered | button::Status::Pressed);
+    let disabled = matches!(status, button::Status::Disabled);
+    button::Style {
+        background: hovered.then(|| Background::Color(faded(INK, 0.1))),
+        text_color: if disabled { faded(MUTED, 0.5) } else { INK },
+        border: Border {
+            color: faded(INK, 0.35),
+            ..hairline()
+        },
+        ..button::Style::default()
+    }
+}
+
+pub fn prompt(_: &Theme, _: text_input::Status) -> text_input::Style {
+    text_input::Style {
+        background: Background::Color(Color::TRANSPARENT),
+        border: Border::default(),
+        icon: MUTED,
+        placeholder: faded(MUTED, 0.75),
+        value: INK,
+        selection: faded(SIGNAL, 0.4),
+    }
+}
+
+/// A field in a row.
+pub fn field(theme: &Theme, status: text_input::Status) -> text_input::Style {
+    text_input::Style {
+        background: Background::Color(faded(Color::BLACK, 0.45)),
+        border: Border {
+            color: SIGNAL,
+            ..hairline()
+        },
+        ..prompt(theme, status)
+    }
+}
+
+/// The part of a switch that moves.
+pub fn knob(on: bool) -> impl Fn(&Theme) -> container::Style {
+    move |_| container::background(if on { SIGNAL } else { faded(INK, 0.35) })
+}
+
+fn hairline() -> Border {
+    Border {
+        color: faded(INK, 0.16),
+        width: 1.0,
+        radius: 0.0.into(),
+    }
+}
+
+/// The light that says something is live.
+pub fn signal_dot(_: &Theme) -> container::Style {
+    container::background(SIGNAL).border(iced::border::rounded(5))
+}
+
+/// A button that only shows itself when the pointer is on it.
+pub fn quiet(_: &Theme, status: button::Status) -> button::Style {
+    let hovered = matches!(status, button::Status::Hovered | button::Status::Pressed);
+    button::Style {
+        background: hovered.then_some(Background::Color(SIGNAL)),
+        text_color: if hovered { PANEL } else { MUTED },
+        ..button::Style::default()
+    }
+}
+
+/// Where a note is written.
+pub fn page(_: &Theme, _: text_editor::Status) -> text_editor::Style {
+    text_editor::Style {
+        background: Background::Color(faded(Color::BLACK, 0.45)),
+        border: hairline(),
+        placeholder: faded(MUTED, 0.75),
+        value: INK,
+        selection: faded(SIGNAL, 0.4),
+    }
+}
+
+/// A section of tools. The one that holds the selection stands out a little.
+pub fn card(active: bool) -> impl Fn(&Theme) -> container::Style {
+    move |_| {
+        let edge = if active {
+            faded(INK, 0.22)
+        } else {
+            faded(INK, 0.09)
+        };
+        container::background(faded(INK, if active { 0.035 } else { 0.015 })).border(Border {
+            color: edge,
+            ..hairline()
+        })
+    }
+}
+
+/// A row that lights up as it is selected: `lit` goes from 0 to 1.
+pub fn lit_row(lit: f32) -> impl Fn(&Theme, button::Status) -> button::Style {
+    move |_, status| {
+        let hover = if matches!(status, button::Status::Hovered) {
+            0.03
+        } else {
+            0.0
+        };
+        button::Style {
+            background: Some(Background::Color(faded(INK, (0.08 * lit).max(hover)))),
+            text_color: INK,
+            ..button::Style::default()
+        }
+    }
+}
+
+/// A small label with a border, such as a hotkey.
+pub fn chip(_: &Theme) -> container::Style {
+    container::background(faded(INK, 0.04)).border(Border {
+        color: faded(INK, 0.2),
+        ..hairline()
+    })
+}

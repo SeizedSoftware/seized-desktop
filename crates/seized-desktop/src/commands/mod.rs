@@ -1,0 +1,104 @@
+//! What each command does.
+
+mod catalogue;
+mod clipboard;
+mod color;
+mod convert;
+mod delivery;
+mod edit;
+mod hotkey;
+mod menu;
+mod monitor;
+mod monitors;
+mod note;
+mod qr;
+mod record;
+mod research;
+mod ruler;
+mod scroll;
+mod send;
+mod settings;
+mod shot;
+mod space;
+mod text;
+mod timer;
+mod video;
+
+use desktop_core::note::NoteKind;
+
+use crate::{
+    cli::{Cli, Command, ShotTarget},
+    error::Error,
+    output,
+    single::{Lock, OVERLAY},
+};
+
+pub fn run(cli: Cli) -> Result<(), Error> {
+    let command = cli.command.unwrap_or(Command::Menu);
+    let opens_overlay = matches!(
+        &command,
+        Command::Menu
+            | Command::Record(_)
+            | Command::Text(_)
+            | Command::Color(_)
+            | Command::Note
+            | Command::Snippet
+            | Command::Qr(_)
+            | Command::Ruler(_)
+            | Command::Settings
+            | Command::Catalogue
+            | Command::Video { .. }
+            | Command::Convert { .. }
+            | Command::Space { .. }
+            | Command::Monitor
+            | Command::Send { .. }
+            | Command::Edit { .. }
+            | Command::Clipboard { action: None }
+            | Command::Shot {
+                target: ShotTarget::Region(_) | ShotTarget::Scroll(_)
+            }
+    ) || matches!(&command, Command::Timer { words } if words.is_empty())
+        || matches!(&command, Command::Research(args) if args.question.is_empty());
+    let mut overlay = None;
+    if opens_overlay {
+        overlay = Lock::claim(OVERLAY)?;
+        if overlay.is_none() {
+            return Ok(());
+        }
+    }
+    match command {
+        Command::Menu => menu::run(overlay),
+        Command::Record(args) => record::run(args, overlay),
+        Command::Shot { target } => match target {
+            ShotTarget::Screen(args) => shot::screen(args),
+            ShotTarget::Region(args) => shot::region(args, overlay),
+            ShotTarget::Scroll(args) => scroll::run(args, overlay),
+        },
+        Command::Color(args) => color::run(&args, overlay),
+        Command::Text(args) => text::run(&args, overlay),
+        Command::Note => note::run(NoteKind::Note, overlay),
+        Command::Snippet => note::run(NoteKind::Snippet, overlay),
+        Command::Settings => settings::run(),
+        Command::Catalogue => catalogue::run(overlay),
+        Command::Ruler(args) => ruler::run(&args, overlay),
+        Command::Qr(args) => qr::run(&args, overlay),
+        Command::Video { video } => video::run(video, overlay),
+        Command::Convert { pictures } => convert::run(pictures),
+        Command::Space { folder } => space::run(folder),
+        Command::Monitor => monitor::run(),
+        Command::Awake(args) => monitor::awake(&args),
+        Command::StayAwake { seconds } => crate::awake::stay(seconds),
+        Command::Send { files } => send::run(files),
+        Command::Research(args) => research::run(&args),
+        Command::Edit { file } => edit::run(file, overlay),
+        Command::Timer { words } => timer::run(&words, overlay),
+        Command::RingTimer { id } => timer::wait(&id),
+        Command::Clipboard { action: None } => clipboard::open(),
+        Command::Clipboard {
+            action: Some(action),
+        } => clipboard::run(action),
+        Command::Hotkey { action } => hotkey::run(action),
+        Command::Monitors => monitors::run(),
+        Command::ServeClipboard { kind } => output::clipboard::serve(kind),
+    }
+}

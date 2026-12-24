@@ -1,0 +1,6 @@
+# One pinned version for local builds and CI, so a new stable release cannot
+# break a pull request with new lints. Raise it deliberately.
+[toolchain]
+channel = "1.99.0"
+components = ["clippy", "rustfmt"]
+profile = "minimal"

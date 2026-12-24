@@ -1,0 +1,295 @@
+//! The command line.
+
+use std::path::PathBuf;
+
+use clap::{Args, Parser, Subcommand, ValueEnum};
+use desktop_core::{Hotkey, Target, ToolId};
+
+/// A desktop toolbox for Wayland. Run it without a command to open the menu.
+#[derive(Debug, Parser)]
+#[command(version)]
+pub struct Cli {
+    #[command(subcommand)]
+    pub command: Option<Command>,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum Command {
+    /// Open the toolbox (the default)
+    Menu,
+    /// Take a screenshot
+    Shot {
+        #[command(subcommand)]
+        target: ShotTarget,
+    },
+    /// Record a part of the screen, or stop the recording that is running
+    Record(RecordArgs),
+    /// Copy the text in a part of the screen
+    Text(CopyArgs),
+    /// Copy the color of a pixel on the screen
+    Color(CopyArgs),
+    /// Change folders, sound, languages and hotkeys
+    Settings,
+    /// Measure something on the screen
+    Ruler(CopyArgs),
+    /// Copy what a QR code on the screen says
+    Qr(CopyArgs),
+    /// Find, label and reuse the screenshots you saved
+    #[command(alias = "catalog")]
+    Catalogue,
+    /// Edit a video: split it, leave parts out, crop, mute, make it smaller or a GIF
+    #[command(alias = "trim")]
+    Video {
+        /// The video. Without one, you choose it
+        video: Option<PathBuf>,
+    },
+    /// Make pictures smaller, or turn them into another kind of file
+    Convert {
+        /// The pictures. Without any, you choose them
+        pictures: Vec<PathBuf>,
+    },
+    /// Find out what takes the space on your disk
+    Space {
+        /// The folder to look in. Without one, your home folder
+        folder: Option<PathBuf>,
+    },
+    /// See what keeps the computer busy, and stop a program that hangs
+    Monitor,
+    /// Keep the screen on for an hour. Again to stop that
+    Awake(AwakeArgs),
+    /// Keep the screen on until the time is over
+    #[command(name = crate::awake::HELPER_COMMAND, hide = true)]
+    StayAwake { seconds: u64 },
+    /// Send files to your phone, over your own network
+    Send {
+        /// Else the files you copied, or a window to choose them
+        files: Vec<PathBuf>,
+    },
+    /// Ask something, with an answer from the web by a model on your computer
+    Research(ResearchArgs),
+    /// Draw on a picture you already have
+    Edit {
+        /// The picture. Without one, it takes what is on the clipboard
+        file: Option<PathBuf>,
+    },
+    /// Start a timer, or see the ones that run
+    Timer {
+        /// When it rings and what for, such as `10m tea` or `14:30 call`
+        words: Vec<String>,
+    },
+    /// Write something down, or find it back
+    Note,
+    /// Copy a text you need often, or write one
+    Snippet,
+    /// Find back what you copied
+    Clipboard {
+        #[command(subcommand)]
+        action: Option<ClipboardAction>,
+    },
+    /// Show or change the hotkeys (COSMIC only)
+    Hotkey {
+        #[command(subcommand)]
+        action: Option<HotkeyAction>,
+    },
+    /// List the connected monitors
+    Monitors,
+    /// Wait until a timer ends, and ring
+    #[command(name = crate::timers::RING_COMMAND, hide = true)]
+    RingTimer { id: String },
+    /// Keep standard input on the clipboard until it is replaced
+    #[command(name = crate::output::clipboard::SERVE_COMMAND, hide = true)]
+    ServeClipboard {
+        /// The MIME type
+        kind: String,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum ClipboardAction {
+    /// Remember what is copied, now and after every login
+    On,
+    /// Stop remembering, and forget everything
+    Off,
+    /// Forget everything, but go on remembering
+    Clear,
+    /// The helper in the background
+    #[command(hide = true)]
+    Watch,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum HotkeyAction {
+    /// Set a hotkey, such as Super+Shift+I
+    Set {
+        hotkey: Hotkey,
+        /// What it starts
+        #[arg(value_enum, default_value_t)]
+        target: HotkeyTarget,
+        /// Take the combination from whatever uses it now
+        #[arg(long)]
+        replace: bool,
+    },
+    /// Remove a hotkey
+    Clear {
+        #[arg(value_enum, default_value_t)]
+        target: HotkeyTarget,
+    },
+}
+
+#[derive(Debug, Clone, Copy, Default, ValueEnum)]
+pub enum HotkeyTarget {
+    #[default]
+    Menu,
+    Region,
+    Screen,
+    Scroll,
+    Ruler,
+    Text,
+    Color,
+    Record,
+    Clipboard,
+    Note,
+    Snippet,
+    Edit,
+    Catalogue,
+    Qr,
+    #[value(alias = "trim-video")]
+    Video,
+    ConvertPictures,
+    DiskSpace,
+    SystemMonitor,
+    SendFiles,
+    Research,
+    Timer,
+    Settings,
+}
+
+impl From<HotkeyTarget> for Target {
+    fn from(target: HotkeyTarget) -> Self {
+        match target {
+            HotkeyTarget::Menu => Self::Menu,
+            HotkeyTarget::Region => Self::Tool(ToolId::CaptureRegion),
+            HotkeyTarget::Scroll => Self::Tool(ToolId::CaptureScroll),
+            HotkeyTarget::Ruler => Self::Tool(ToolId::Ruler),
+            HotkeyTarget::Text => Self::Tool(ToolId::CopyText),
+            HotkeyTarget::Color => Self::Tool(ToolId::PickColor),
+            HotkeyTarget::Snippet => Self::Tool(ToolId::Snippets),
+            HotkeyTarget::Note => Self::Tool(ToolId::QuickNotes),
+            HotkeyTarget::Edit => Self::Tool(ToolId::EditPicture),
+            HotkeyTarget::Catalogue => Self::Tool(ToolId::Catalogue),
+            HotkeyTarget::Qr => Self::Tool(ToolId::ReadCode),
+            HotkeyTarget::Video => Self::Tool(ToolId::EditVideo),
+            HotkeyTarget::ConvertPictures => Self::Tool(ToolId::ConvertPictures),
+            HotkeyTarget::DiskSpace => Self::Tool(ToolId::DiskSpace),
+            HotkeyTarget::SystemMonitor => Self::Tool(ToolId::SystemMonitor),
+            HotkeyTarget::SendFiles => Self::Tool(ToolId::SendFiles),
+            HotkeyTarget::Research => Self::Tool(ToolId::Research),
+            HotkeyTarget::Settings => Self::Tool(ToolId::Settings),
+            HotkeyTarget::Timer => Self::Tool(ToolId::Timer),
+            HotkeyTarget::Clipboard => Self::Tool(ToolId::ClipboardHistory),
+            HotkeyTarget::Record => Self::Tool(ToolId::RecordRegion),
+            HotkeyTarget::Screen => Self::Tool(ToolId::CaptureScreen),
+        }
+    }
+}
+
+#[derive(Debug, Subcommand)]
+pub enum ShotTarget {
+    /// Every monitor, or one of them
+    Screen(ScreenArgs),
+    /// A part of the screen that you select by dragging
+    Region(RegionArgs),
+    /// A page that is longer than the screen. Again to finish
+    Scroll(RegionArgs),
+}
+
+#[derive(Debug, Default, Args)]
+pub struct ScreenArgs {
+    /// Only this monitor, such as eDP-1 (see `seized-desktop monitors`)
+    #[arg(long, value_name = "MONITOR")]
+    pub output: Option<String>,
+    #[command(flatten)]
+    pub destination: Destination,
+}
+
+#[derive(Debug, Default, Args)]
+pub struct RegionArgs {
+    /// Skip the editor
+    #[arg(long)]
+    pub no_edit: bool,
+    #[command(flatten)]
+    pub destination: Destination,
+}
+
+#[derive(Debug, Default, Args)]
+pub struct RecordArgs {
+    /// Save to this file instead of the recordings folder
+    #[arg(long, value_name = "FILE")]
+    pub file: Option<PathBuf>,
+    /// Leave the clipboard alone
+    #[arg(long)]
+    pub no_copy: bool,
+    /// Pause the recording that is running, or go on with it
+    #[arg(long, conflicts_with_all = ["file", "no_copy"])]
+    pub pause: bool,
+}
+
+#[derive(Debug, Default, Args)]
+pub struct ResearchArgs {
+    /// Answered here in the terminal. Without it, a window opens
+    pub question: Vec<String>,
+    /// Do several searches and read more pages
+    #[arg(long, conflicts_with = "offline")]
+    pub deep: bool,
+    /// Use only what the model knows
+    #[arg(long)]
+    pub offline: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct AwakeArgs {
+    /// For how long
+    pub minutes: Option<u64>,
+    /// Let the screen go off again
+    #[arg(long, conflicts_with = "minutes")]
+    pub off: bool,
+}
+
+#[derive(Debug, Default, Args)]
+pub struct CopyArgs {
+    /// Only print the result, and leave the clipboard alone
+    #[arg(long)]
+    pub no_copy: bool,
+}
+
+/// Where a screenshot goes, when that differs from the settings.
+#[derive(Debug, Default, Args)]
+pub struct Destination {
+    /// Save to this file instead of the screenshots folder
+    #[arg(long, value_name = "PNG")]
+    pub file: Option<PathBuf>,
+    /// Leave the clipboard alone
+    #[arg(long)]
+    pub no_copy: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::CommandFactory;
+    use desktop_core::tools;
+
+    use super::*;
+
+    #[test]
+    fn the_command_line_is_consistent() {
+        Cli::command().debug_assert();
+    }
+
+    #[test]
+    fn every_ready_tool_has_the_command_the_menu_shows() {
+        for tool in tools::ALL.iter().filter(|tool| tool.is_ready()) {
+            let parsed = Cli::try_parse_from(tool.command.split_whitespace());
+            assert!(parsed.is_ok(), "{} does not parse", tool.command);
+        }
+    }
+}
