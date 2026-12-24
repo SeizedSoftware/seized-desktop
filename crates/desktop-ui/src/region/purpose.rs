@@ -73,6 +73,8 @@ pub enum Purpose {
     Scroll,
     /// Copy what the QR code in it says.
     Code,
+    /// Give it to a tool someone made.
+    Run,
 }
 
 pub struct Choice {
@@ -118,6 +120,7 @@ impl Purpose {
             Self::Text => vec![choice("Copy text", "Enter", Some(Next::Continue))],
             Self::Scroll => vec![choice("Start", "Enter", Some(Next::Continue))],
             Self::Code => vec![choice("Read code", "Enter", Some(Next::Continue))],
+            Self::Run => vec![choice("Run", "Enter", Some(Next::Continue))],
             Self::Record(recorder @ Recorder { mp4: false, .. }) => vec![
                 choice("Record GIF", "Enter", Some(Next::Gif)),
                 recorder.countdown_choice(),
@@ -155,6 +158,7 @@ impl Purpose {
             Self::Scroll => "Drag around the part that scrolls    Esc to cancel",
             Self::Code => "Drag around the QR code    Esc to cancel",
             Self::Text => "Drag over the text    Esc to cancel",
+            Self::Run => "Drag over what the tool gets    Esc to cancel",
             Self::Record(_) => "Drag to select what to record    Esc to cancel",
         }
     }

@@ -1,40 +1,108 @@
 use desktop_capture::Capturer;
-use desktop_core::{ToolId, note::NoteKind};
+use desktop_core::{ToolId, note::NoteKind, search::App};
 use desktop_ui::{
+    back,
     menu::{self, Picked},
     toast::{self, Notice},
 };
 
 use super::{
-    catalogue, clipboard, color, convert, edit, hotkey, monitor, note, qr, record, research, ruler,
-    scroll, send, settings, shot, space, text, timer, video,
-};
-use crate::{
-    apps,
-    cli::{CopyArgs, RecordArgs, RegionArgs, ResearchArgs, ScreenArgs},
-    error::Error,
-    output::clipboard as clipboard_output,
-    single::Lock,
+    catalogue, clipboard, color, convert, edit, emoji, hotkey, mine, monitor, note, qr, record,
+    ruler, scroll, send, settings, shot, space, text, timer, video, welcome,
 };
 
-/// Opens the toolbox, then starts or copies what the user picked.
+/// How the menu tells a tool of the user's from a program.
+pub const MINE: &str = "seized-desktop-tool:";
+use crate::{
+    apps,
+    cli::{CopyArgs, RecordArgs, RegionArgs, ScreenArgs},
+    error::Error,
+    output::clipboard as clipboard_output,
+    single::{Lock, OVERLAY},
+};
+
+/// Opens the toolbox, then starts or copies what the user picked. A window
+/// that the menu opened can go back to it, with the same tool selected.
 pub fn run(overlay: Option<Lock>) -> Result<(), Error> {
+    if welcome::is_first_start() {
+        return welcome::run(overlay);
+    }
+    again(overlay, once, || Lock::claim(OVERLAY))
+}
+
+/// Runs the menu and what it starts until the user does not go back to it.
+fn again<L>(
+    overlay: Option<L>,
+    mut once: impl FnMut(Option<L>, Option<ToolId>) -> Result<Option<ToolId>, Error>,
+    mut claim: impl FnMut() -> Result<Option<L>, Error>,
+) -> Result<(), Error> {
+    let mut overlay = overlay;
+    let mut start_at = None;
+    loop {
+        let started = once(overlay.take(), start_at);
+        back::offer(false);
+        match started? {
+            Some(tool) if back::take() => {
+                overlay = claim()?;
+                if overlay.is_none() {
+                    return Ok(());
+                }
+                start_at = Some(tool);
+            }
+            _ => return Ok(()),
+        }
+    }
+}
+
+/// Opens the menu once and starts what was picked. Gives the tool it started.
+fn once(overlay: Option<Lock>, start_at: Option<ToolId>) -> Result<Option<ToolId>, Error> {
     let monitors = Capturer::connect()?.monitors();
     let installed = apps::installed();
-    let picked = menu::open(monitors, hotkey::store(), apps::list(&installed))?;
+    let mine = mine::load();
+    let mut listed = apps::list(&installed);
+    listed.extend(mine.iter().map(|tool| App {
+        id: format!("{MINE}{}", tool.slug()),
+        name: tool.name.clone(),
+        comment: tool.summary.clone(),
+        keywords: tool.keywords.clone(),
+    }));
+    let picked = menu::open(monitors, hotkey::store(), listed, start_at)?;
     let tool = match picked {
         Some(Picked::Tool(tool)) => tool,
-        Some(Picked::App(id)) => return apps::start(&installed, &id).map_err(Error::OpenApp),
+        Some(Picked::App(id)) => {
+            if let Some(slug) = id.strip_prefix(MINE) {
+                let tool = mine.iter().find(|tool| tool.slug() == slug);
+                tool.map_or(Ok(()), |tool| mine::start(tool, overlay))?;
+                return Ok(None);
+            }
+            apps::start(&installed, &id).map_err(Error::OpenApp)?;
+            return Ok(None);
+        }
         Some(Picked::Answer(answer)) => {
             drop(overlay);
             clipboard_output::copy_text(&answer)?;
-            return Ok(toast::say(Notice::new(format!("Copied {answer}"), ""))?);
+            toast::say(Notice::new(format!("Copied {answer}"), ""))?;
+            return Ok(None);
         }
-        None => return Ok(()),
+        None => return Ok(None),
     };
+    back::offer(true);
+    start(tool, overlay)?;
+    Ok(Some(tool))
+}
+
+fn start(tool: ToolId, overlay: Option<Lock>) -> Result<(), Error> {
     match tool {
         ToolId::CaptureScreen => shot::screen(ScreenArgs::default()),
         ToolId::CaptureRegion => shot::region(RegionArgs::default(), overlay),
+        ToolId::CaptureWindow => shot::window(RegionArgs::default(), overlay),
+        ToolId::CaptureLater => shot::region(
+            RegionArgs {
+                delay: 3,
+                ..RegionArgs::default()
+            },
+            overlay,
+        ),
         ToolId::CaptureScroll => scroll::run(RegionArgs::default(), overlay),
         ToolId::Catalogue => catalogue::run(overlay),
         ToolId::Ruler => ruler::run(&CopyArgs::default(), overlay),
@@ -42,6 +110,7 @@ pub fn run(overlay: Option<Lock>) -> Result<(), Error> {
         ToolId::PickColor => color::run(&CopyArgs::default(), overlay),
         ToolId::QuickNotes => note::run(NoteKind::Note, overlay),
         ToolId::Snippets => note::run(NoteKind::Snippet, overlay),
+        ToolId::Emoji => emoji::run(overlay),
         ToolId::ClipboardHistory => clipboard::open(),
         ToolId::RecordRegion => record::run(RecordArgs::default(), overlay),
         ToolId::EditPicture => edit::run(None, overlay),
@@ -51,8 +120,36 @@ pub fn run(overlay: Option<Lock>) -> Result<(), Error> {
         ToolId::DiskSpace => space::run(None),
         ToolId::SystemMonitor => monitor::run(),
         ToolId::SendFiles => send::run(Vec::new()),
-        ToolId::Research => research::run(&ResearchArgs::default()),
         ToolId::Settings => settings::run(),
         ToolId::Timer => timer::run(&[], overlay),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn going_back_opens_the_menu_again_at_the_same_tool() {
+        let mut opened = Vec::new();
+        let result = again(
+            Some(()),
+            |_, start_at| {
+                opened.push(start_at);
+                if opened.len() == 3 {
+                    return Ok(None);
+                }
+                // The tool's window was opened from the menu and went back.
+                back::offer(true);
+                back::ask();
+                Ok(Some(ToolId::Settings))
+            },
+            || Ok(Some(())),
+        );
+        assert!(result.is_ok());
+        assert_eq!(
+            opened,
+            [None, Some(ToolId::Settings), Some(ToolId::Settings)]
+        );
     }
 }

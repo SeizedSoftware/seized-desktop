@@ -49,6 +49,7 @@ pub fn open(
     monitors: Vec<Monitor>,
     hotkeys: Box<dyn HotkeyStore>,
     apps: Vec<App>,
+    start_at: Option<ToolId>,
 ) -> Result<Option<Picked>, MenuError> {
     let assigned: Vec<_> = Target::all()
         .filter_map(|target| Some((target, hotkeys.get(target)?)))
@@ -60,7 +61,13 @@ pub fn open(
     application(
         move || {
             (
-                Menu::new(monitors.clone(), assigned.clone(), apps.clone()),
+                {
+                    let mut menu = Menu::new(monitors.clone(), assigned.clone(), apps.clone());
+                    if let Some(tool) = start_at {
+                        menu.start_at(tool);
+                    }
+                    menu
+                },
                 operation::focus(view::PROMPT),
             )
         },
@@ -69,6 +76,9 @@ pub fn open(
             let Message::Input(input) = message else {
                 return Task::none();
             };
+            if let Input::Tick(now) = &input {
+                frame_gaps::note(*now);
+            }
             let mut effect = menu.update(input);
             loop {
                 effect = match effect {
@@ -97,17 +107,20 @@ pub fn open(
         background_color: iced::Color::TRANSPARENT,
         text_color: theme::INK,
     })
-    .subscription(|_| {
-        Subscription::batch([
-            event::listen_with(|event, _, _| match event {
-                iced::Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. }) => {
-                    Some(Input::Key(key, modifiers))
-                }
-                _ => None,
-            }),
-            time::every(FRAME).map(Input::Tick),
-        ])
-        .map(Message::Input)
+    .subscription(|menu: &Menu| {
+        let keys = event::listen_with(|event, _, _| match event {
+            iced::Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. }) => {
+                Some(Input::Key(key, modifiers))
+            }
+            _ => None,
+        });
+        // Only tick while something moves: an open menu at rest draws nothing.
+        let frames = if menu.is_moving() {
+            time::every(FRAME).map(Input::Tick)
+        } else {
+            Subscription::none()
+        };
+        Subscription::batch([keys, frames]).map(Message::Input)
     })
     .settings(Settings {
         id: Some("software.seized.desktop".to_owned()),
@@ -133,4 +146,26 @@ pub fn open(
 
 fn draw(menu: &Menu) -> Element<'_, Message> {
     view::view(menu).map(Message::Input)
+}
+
+/// With `SEIZED_DESKTOP_FRAMES` set, prints how long each frame took to come, so a
+/// stutter can be measured on a real screen.
+mod frame_gaps {
+    use std::{
+        sync::{Mutex, OnceLock, PoisonError},
+        time::Instant,
+    };
+
+    pub fn note(now: Instant) {
+        static ON: OnceLock<bool> = OnceLock::new();
+        static LAST: Mutex<Option<Instant>> = Mutex::new(None);
+        if !*ON.get_or_init(|| std::env::var_os("SEIZED_DESKTOP_FRAMES").is_some()) {
+            return;
+        }
+        let mut last = LAST.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(before) = last.replace(now) {
+            let gap = now.saturating_duration_since(before);
+            eprintln!("frame {:.1} ms", gap.as_secs_f64() * 1000.0);
+        }
+    }
 }

@@ -81,6 +81,14 @@ pub fn copied_files() -> Vec<PathBuf> {
     )
 }
 
+/// The copied text, empty when there is none.
+pub fn copied_text() -> String {
+    paste("text/plain;charset=utf-8")
+        .or_else(|_| paste("text/plain"))
+        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+        .unwrap_or_default()
+}
+
 fn paste(kind: &str) -> Result<Vec<u8>, Error> {
     let kind = MimeType::Specific(kind);
     let (mut pipe, _) = paste::get_contents(ClipboardType::Regular, Seat::Unspecified, kind)?;

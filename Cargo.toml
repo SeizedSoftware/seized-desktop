@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.21.0"
+version = "0.22.0"
 edition = "2024"
 rust-version = "1.92"
 license = "AGPL-3.0-or-later"
@@ -17,7 +17,6 @@ desktop-core = { path = "crates/desktop-core" }
 desktop-history = { path = "crates/desktop-history" }
 desktop-hotkeys = { path = "crates/desktop-hotkeys" }
 desktop-record = { path = "crates/desktop-record" }
-desktop-research = { path = "crates/desktop-research" }
 desktop-ui = { path = "crates/desktop-ui" }
 
 clap = { version = "4.6", features = ["derive"] }

@@ -22,19 +22,17 @@ use crate::{
     theme::{BOLD, INK, MUTED, SIGNAL, faded, size, styles},
     widgets::{
         motion,
-        panel::{OPENING, framed_open, hint, rule, vertical_rule},
+        panel::{framed_open, hint, rule, vertical_rule},
     },
 };
 
 /// How many pictures the timeline has.
 const PICTURES: u16 = 18;
-/// How far apart the parts of the window come in.
-const STAGGER: Duration = Duration::from_millis(70);
-const ENTER: Duration = Duration::from_millis(420);
 
 pub fn view(editor: &Editor) -> Element<'_, Input> {
     let opened = editor.since_opened();
-    let enter = |order: u32| motion::progress(opened, OPENING / 2 + STAGGER * order, ENTER);
+    // Windows open without movement; see `motion`.
+    let enter = |_order: u32| motion::progress(opened, Duration::ZERO, Duration::ZERO);
     let stage = column![
         motion::reveal(picture(editor), enter(0)),
         motion::reveal(transport(editor), enter(1)),

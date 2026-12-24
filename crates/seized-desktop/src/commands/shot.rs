@@ -1,8 +1,12 @@
 use desktop_capture::Capturer;
 use desktop_core::{Area, Frame, desktop::Monitor};
+use std::time::{Duration, Instant};
+
 use desktop_ui::{
     Finish, pinned,
     region::{self, Next, Purpose, Selection},
+    toast::{self, Notice},
+    windows::{self, Offered},
 };
 
 use super::{delivery::Delivery, edit};
@@ -15,6 +19,7 @@ use crate::{
 
 pub fn screen(args: ScreenArgs) -> Result<(), Error> {
     let delivery = Delivery::plan(args.destination)?;
+    wait(args.delay)?;
     let mut capturer = Capturer::connect()?;
     let frame = match &args.output {
         Some(name) => capturer.capture(name)?,
@@ -28,6 +33,7 @@ pub fn screen(args: ScreenArgs) -> Result<(), Error> {
 /// never reaches the disk or the clipboard.
 pub fn region(args: RegionArgs, overlay: Option<Lock>) -> Result<(), Error> {
     let mut delivery = Delivery::plan(args.destination)?;
+    wait(args.delay)?;
     let mut frozen = Capturer::connect()?.freeze()?;
     let monitors = frozen.monitors();
 
@@ -56,6 +62,60 @@ pub fn region(args: RegionArgs, overlay: Option<Lock>) -> Result<(), Error> {
         Some(monitor) => finish(frame, monitor, Some(area), delivery, edits, overlay),
         None => delivery.deliver(&frame),
     }
+}
+
+/// Takes every open window first, then shows them to choose one: what is
+/// chosen is the window as it was when the chooser opened.
+pub fn window(args: RegionArgs, overlay: Option<Lock>) -> Result<(), Error> {
+    let delivery = Delivery::plan(args.destination)?;
+    wait(args.delay)?;
+    let mut capturer = Capturer::connect()?;
+    let monitors = capturer.monitors();
+    let mut offered = Vec::new();
+    for window in capturer.windows()? {
+        // A window that closed or hides itself meanwhile is left out.
+        if let Ok(picture) = capturer.capture_window(&window.id) {
+            offered.push(Offered {
+                title: window.title,
+                app: window.app,
+                picture,
+            });
+        }
+    }
+    drop(capturer);
+    let Some(index) = windows::choose(&offered)? else {
+        return Ok(());
+    };
+    if index >= offered.len() {
+        return Ok(());
+    }
+    let frame = offered.swap_remove(index).picture;
+    drop(offered);
+    let edits = delivery.edit && !args.no_edit;
+    match monitors.first() {
+        Some(monitor) => finish(frame, monitor, None, delivery, edits, overlay),
+        None => delivery.deliver(&frame),
+    }
+}
+
+/// Waits `seconds` before a screenshot. A short notice says so, and is gone
+/// well before the picture is taken.
+fn wait(seconds: u64) -> Result<(), Error> {
+    if seconds == 0 {
+        return Ok(());
+    }
+    let until = Instant::now() + Duration::from_secs(seconds);
+    if seconds >= 3 {
+        let unit = if seconds == 1 { "second" } else { "seconds" };
+        toast::say(Notice::new(format!("Screenshot in {seconds} {unit}"), ""))?;
+    }
+    // The notice must have left the screen; the rest of the time is waited here.
+    std::thread::sleep(
+        until
+            .saturating_duration_since(Instant::now())
+            .max(Duration::from_millis(300)),
+    );
+    Ok(())
 }
 
 /// Opens the editor, if that is wanted, and delivers the picture. `area` is where

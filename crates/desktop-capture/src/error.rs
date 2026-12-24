@@ -29,6 +29,10 @@ pub enum CaptureError {
         name: String,
         available: Vec<String>,
     },
+    #[error("this desktop does not let programs take a picture of one window")]
+    NoWindows,
+    #[error("the window was closed")]
+    WindowGone,
     #[error("the compositor offers no pixel format Seized Desktop can read")]
     NoUsableFormat,
     #[error("the compositor refused to capture the screen: {0}")]

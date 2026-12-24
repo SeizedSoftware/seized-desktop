@@ -11,10 +11,100 @@ use desktop_core::{
 use iced::keyboard::{self, key::Named};
 
 use super::Picked;
-use crate::widgets::{Choice, Pressed, Recording, pressed};
+use crate::widgets::{Choice, Pressed, Recording, motion::Spring, pressed};
 
-/// The drawings move, but nothing here needs a full 60 frames a second.
-pub const FRAME: Duration = Duration::from_millis(33);
+/// A frame at 60 a second, so the highlight glides smoothly.
+pub const FRAME: Duration = Duration::from_millis(16);
+/// How fast the highlight follows the keys, and the pointer: the angular
+/// speeds of its spring. 70 settles in about 70 ms, 30 in about 160 ms.
+/// How long a preview's drawing plays after a tool is selected.
+const PREVIEW_PLAYS: Duration = Duration::from_secs(8);
+const KEYS: (f32, f32) = (70.0, 70.0);
+const POINTER: (f32, f32) = (30.0, 30.0);
+
+/// Everything in the menu that moves towards where it should be.
+pub struct Motion {
+    /// Per section: which of its rows the highlight is at, as a fraction
+    /// while it glides.
+    pub glide: [Spring; Module::ALL.len()],
+    /// Per section: how much it is lit, from 0 to 1.
+    pub presence: [Spring; Module::ALL.len()],
+    /// The highlight in the list of search results, by visible row.
+    pub list: Spring,
+    pub list_presence: Spring,
+    /// From 0 to 1 while the preview changes from `previous` to the current entry.
+    pub preview: Spring,
+    pub previous: Option<Entry>,
+    /// Whether the last move came from the keys, rather than the pointer.
+    by_keys: bool,
+    last: Option<Instant>,
+}
+
+impl Motion {
+    fn new() -> Self {
+        Self {
+            glide: [Spring::glide(0.0); Module::ALL.len()],
+            presence: [Spring::hover(0.0); Module::ALL.len()],
+            list: Spring::glide(0.0),
+            list_presence: Spring::hover(0.0),
+            preview: Spring::new(1.0, 28.0, 28.0),
+            previous: None,
+            by_keys: false,
+            last: None,
+        }
+    }
+
+    fn springs(&mut self) -> impl Iterator<Item = &mut Spring> {
+        self.glide
+            .iter_mut()
+            .chain(self.presence.iter_mut())
+            .chain([&mut self.list, &mut self.list_presence, &mut self.preview])
+    }
+
+    fn step(&mut self, now: Instant) {
+        // After a rest the menu stops ticking, so a long gap means the first
+        // frame of a new movement: count it as one frame, not as the rest.
+        let elapsed = self.last.map_or(Duration::ZERO, |last| {
+            now.saturating_duration_since(last).min(FRAME * 2)
+        });
+        self.last = Some(now);
+        for spring in self.springs() {
+            spring.step(elapsed);
+        }
+        if self.preview.is_settled() {
+            self.previous = None;
+        }
+    }
+
+    /// Whether everything has come to rest, so nothing needs drawing.
+    pub fn is_settled(&self) -> bool {
+        self.glide
+            .iter()
+            .chain(self.presence.iter())
+            .chain([&self.list, &self.list_presence, &self.preview])
+            .all(Spring::is_settled)
+    }
+
+    fn snap(&mut self) {
+        for spring in self.springs() {
+            spring.snap();
+        }
+        self.previous = None;
+    }
+
+    /// How lit row `row` of section `section` is: by how lit the section is
+    /// and how near the highlight is.
+    pub fn lit(&self, section: usize, row: usize) -> f32 {
+        let near = 1.0 - (self.glide[section].value - row as f32).abs().min(1.0);
+        self.presence[section].value.clamp(0.0, 1.0) * near
+    }
+
+    /// The same for a visible row of the search results.
+    pub fn lit_result(&self, row: usize) -> f32 {
+        let near = 1.0 - (self.list.value - row as f32).abs().min(1.0);
+        self.list_presence.value.clamp(0.0, 1.0) * near
+    }
+}
 
 /// How many search results fit in the list.
 pub const ROWS: usize = 12;
@@ -61,6 +151,7 @@ pub struct Menu {
     list: Choice,
     pub recording: Option<Recording>,
     hotkeys: Vec<(Target, Hotkey)>,
+    pub motion: Motion,
     frames: u32,
     selected_at: Instant,
     now: Instant,
@@ -69,7 +160,7 @@ pub struct Menu {
 impl Menu {
     pub fn new(monitors: Vec<Monitor>, hotkeys: Vec<(Target, Hotkey)>, apps: Vec<App>) -> Self {
         let now = Instant::now();
-        Self {
+        let mut menu = Self {
             monitors,
             query: String::new(),
             results: search::find("", &apps),
@@ -77,10 +168,14 @@ impl Menu {
             list: Choice::default(),
             recording: None,
             hotkeys,
+            motion: Motion::new(),
             frames: 0,
             selected_at: now,
             now,
-        }
+        };
+        menu.aim(None);
+        menu.motion.snap();
+        menu
     }
 
     pub fn update(&mut self, input: Input) -> Effect {
@@ -90,15 +185,28 @@ impl Menu {
                 self.query = query;
                 self.select(0);
             }
-            Input::Next => self.step(1),
-            Input::Previous => self.step(self.results.len().saturating_sub(1)),
+            Input::Next => {
+                self.motion.by_keys = true;
+                self.step(1);
+            }
+            Input::Previous => {
+                self.motion.by_keys = true;
+                self.step(self.results.len().saturating_sub(1));
+            }
             Input::Select(index) => {
                 if index != self.list.selected && index < self.results.len() {
+                    self.motion.by_keys = false;
                     self.select(index);
                 }
             }
-            Input::Section(by) => self.section(by),
-            Input::Scroll(rows) => self.select(self.list.selected.saturating_add_signed(rows)),
+            Input::Section(by) => {
+                self.motion.by_keys = true;
+                self.section(by);
+            }
+            Input::Scroll(rows) => {
+                self.motion.by_keys = true;
+                self.select(self.list.selected.saturating_add_signed(rows));
+            }
             Input::StartSelected => {
                 let picked = match self.current() {
                     Some(Entry::Tool(tool)) if tool.is_ready() => Picked::Tool(tool.id),
@@ -129,7 +237,15 @@ impl Menu {
                 });
             }
             Input::Tick(now) => {
+                // The menu rests between movements; a selection made during a
+                // rest starts its clock at the first frame after it.
+                if now.saturating_duration_since(self.now) > FRAME * 2
+                    && self.selected_at == self.now
+                {
+                    self.selected_at = now;
+                }
                 self.now = now;
+                self.motion.step(now);
                 self.frames = self.frames.saturating_add(1);
             }
         }
@@ -240,6 +356,13 @@ impl Menu {
         FRAME * self.frames
     }
 
+    /// Whether something on screen still moves: the highlight, the fade of
+    /// the preview, or the first loops of the preview's drawing, which then
+    /// rest so an open menu costs nothing.
+    pub fn is_moving(&self) -> bool {
+        !self.motion.is_settled() || self.since_selected() < PREVIEW_PLAYS
+    }
+
     pub fn since_selected(&self) -> Duration {
         self.now.saturating_duration_since(self.selected_at)
     }
@@ -251,9 +374,73 @@ impl Menu {
         }
     }
 
+    /// Selects `tool` at once, as when coming back to the menu from it.
+    pub fn start_at(&mut self, tool: ToolId) {
+        let place = self
+            .results
+            .iter()
+            .position(|entry| matches!(entry, Entry::Tool(one) if one.id == tool));
+        if let Some(place) = place {
+            self.select(place);
+            self.motion.previous = None;
+            self.motion.snap();
+        }
+    }
+
     fn select(&mut self, index: usize) {
+        let before = self.current().cloned();
         self.list.select(index, self.results.len(), ROWS);
         self.selected_at = self.now;
+        self.aim(before);
+    }
+
+    /// Sends the highlights and the preview towards the selected entry.
+    fn aim(&mut self, before: Option<Entry>) {
+        let at = match self.tool().filter(|_| self.is_browsing()) {
+            Some(tool) => {
+                let section = Module::ALL.iter().position(|module| *module == tool.module);
+                let row = tool.module.tools().position(|one| one.id == tool.id);
+                section.zip(row)
+            }
+            None => None,
+        };
+        for (section, presence) in self.motion.presence.iter_mut().enumerate() {
+            presence.target = if at.is_some_and(|(lit, _)| lit == section) {
+                1.0
+            } else {
+                0.0
+            };
+        }
+        // Keys are pressed many times in a row and want an answer at once; the
+        // pointer gets a short glide that the eye can follow.
+        let (rise, fall) = if self.motion.by_keys { KEYS } else { POINTER };
+        for glide in self.motion.glide.iter_mut().chain([&mut self.motion.list]) {
+            glide.speed(rise, fall);
+        }
+        if let Some((section, row)) = at {
+            let glide = &mut self.motion.glide[section];
+            glide.target = row as f32;
+            // Coming from another section, it starts where it is going.
+            if self.motion.presence[section].value < 0.05 {
+                glide.snap();
+            }
+        }
+        let shown = self.list.selected.saturating_sub(self.list.first()) as f32;
+        let browsing = self.is_browsing();
+        self.motion.list.target = shown;
+        self.motion.list_presence.target = if browsing || self.results.is_empty() {
+            0.0
+        } else {
+            1.0
+        };
+        if self.motion.list_presence.value < 0.05 {
+            self.motion.list.snap();
+        }
+        if before.as_ref() != self.current() {
+            self.motion.previous = before;
+            self.motion.preview.value = 0.0;
+            self.motion.preview.target = 1.0;
+        }
     }
 }
 
@@ -263,6 +450,31 @@ mod tests {
 
     fn menu() -> Menu {
         Menu::new(Vec::new(), Vec::new(), Vec::new())
+    }
+
+    #[test]
+    fn the_menu_rests_once_nothing_moves_and_wakes_on_a_key() {
+        let mut menu = menu();
+        let start = Instant::now();
+        let at = |frames: u32| start + FRAME * frames;
+        for frame in 0..700 {
+            menu.update(Input::Tick(at(frame)));
+        }
+        assert!(!menu.is_moving(), "an open menu at rest should not tick");
+        menu.update(Input::Next);
+        assert!(menu.is_moving());
+        // Keys are quick: the highlight is there within about 100 ms.
+        for frame in 0..7 {
+            menu.update(Input::Tick(at(2000 + frame)));
+        }
+        assert!(menu.motion.is_settled() || menu.since_selected() < FRAME * 8);
+        let section = menu
+            .motion
+            .glide
+            .iter()
+            .position(|glide| glide.target > 0.5);
+        let glide = section.map(|place| menu.motion.glide[place]);
+        assert!(glide.is_some_and(|glide| (glide.value - glide.target).abs() < 0.05));
     }
 
     #[test]

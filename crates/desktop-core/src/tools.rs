@@ -7,6 +7,8 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ToolId {
     CaptureScreen,
+    CaptureWindow,
+    CaptureLater,
     CaptureRegion,
     CopyText,
     PickColor,
@@ -18,6 +20,7 @@ pub enum ToolId {
     ReadCode,
     Timer,
     Snippets,
+    Emoji,
     CaptureScroll,
     Ruler,
     EditVideo,
@@ -25,7 +28,6 @@ pub enum ToolId {
     DiskSpace,
     SystemMonitor,
     SendFiles,
-    Research,
     Settings,
 }
 
@@ -70,7 +72,7 @@ impl Module {
             Self::Video => "Record part of the screen, then cut and export it",
             Self::Files => "Convert pictures, send them to a phone, free up space",
             Self::Write => "Notes, snippets, the clipboard and timers",
-            Self::Assist => "A local research model, the system, and settings",
+            Self::Assist => "The system, and settings",
         }
     }
 
@@ -136,6 +138,32 @@ pub const ALL: &[Tool] = &[
         summary: "Takes every monitor at full resolution, to the clipboard and a PNG file.",
         command: "seized-desktop shot screen",
         keywords: &["screenshot", "fullscreen", "monitor", "print"],
+        status: Status::Ready,
+    },
+    Tool {
+        id: ToolId::CaptureWindow,
+        module: Module::Screenshots,
+        name: "Capture window",
+        summary: "Choose one of the open windows from pictures of them. Only that window is taken, also when something covers it.",
+        command: "seized-desktop shot window",
+        keywords: &["screenshot", "window", "app", "program", "application"],
+        status: Status::Ready,
+    },
+    Tool {
+        id: ToolId::CaptureLater,
+        module: Module::Screenshots,
+        name: "Capture in 3 seconds",
+        summary: "Time to open a menu or hover something first, then the screen freezes and you select a region.",
+        command: "seized-desktop shot region --delay 3",
+        keywords: &[
+            "screenshot",
+            "delay",
+            "timer",
+            "wait",
+            "later",
+            "menu",
+            "tooltip",
+        ],
         status: Status::Ready,
     },
     Tool {
@@ -298,6 +326,24 @@ pub const ALL: &[Tool] = &[
         status: Status::Ready,
     },
     Tool {
+        id: ToolId::Emoji,
+        module: Module::Write,
+        name: "Emoji and symbols",
+        summary: "Find an emoji, an arrow, a currency or another symbol by its name, and copy it.",
+        command: "seized-desktop emoji",
+        keywords: &[
+            "emoji",
+            "smiley",
+            "symbol",
+            "arrow",
+            "character",
+            "unicode",
+            "euro",
+            "special",
+        ],
+        status: Status::Ready,
+    },
+    Tool {
         id: ToolId::ClipboardHistory,
         module: Module::Write,
         name: "Clipboard history",
@@ -313,17 +359,6 @@ pub const ALL: &[Tool] = &[
         summary: "Type 10m tea or 14:30 call. The window closes, and a message rings when it is time.",
         command: "seized-desktop timer",
         keywords: &["alarm", "countdown", "remind", "reminder", "clock", "time"],
-        status: Status::Ready,
-    },
-    Tool {
-        id: ToolId::Research,
-        module: Module::Assist,
-        name: "Research",
-        summary: "Ask something, and a model on your own computer searches the web, reads the pages and answers with sources.",
-        command: "seized-desktop research",
-        keywords: &[
-            "ai", "ask", "question", "web", "search", "answer", "llm", "model", "chat", "local",
-        ],
         status: Status::Ready,
     },
     Tool {

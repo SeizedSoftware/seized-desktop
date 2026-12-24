@@ -37,13 +37,14 @@ impl<Message> canvas::Program<Message> for Scope<'_> {
         match self.tool {
             ToolId::CaptureScreen => self.screens(&mut frame),
             ToolId::CaptureRegion => self.region(&mut frame),
+            ToolId::CaptureWindow => self.windows(&mut frame),
+            ToolId::CaptureLater => self.later(&mut frame),
             ToolId::EditPicture => self.annotation(&mut frame),
             ToolId::EditVideo => self.film(&mut frame),
             ToolId::ConvertPictures => self.converter(&mut frame),
             ToolId::DiskSpace => self.bars(&mut frame),
             ToolId::SystemMonitor => self.pulse(&mut frame),
             ToolId::SendFiles => self.sending(&mut frame),
-            ToolId::Research => self.pages(&mut frame),
             ToolId::Catalogue => self.shelf(&mut frame),
             ToolId::CopyText => self.reading(&mut frame),
             ToolId::ClipboardHistory => self.clips(&mut frame),
@@ -54,6 +55,7 @@ impl<Message> canvas::Program<Message> for Scope<'_> {
             ToolId::Ruler => self.ruler(&mut frame),
             ToolId::Settings => self.sliders(&mut frame),
             ToolId::Snippets => self.typing(&mut frame),
+            ToolId::Emoji => self.glyphs(&mut frame),
             ToolId::Timer => self.countdown(&mut frame),
             ToolId::RecordRegion => self.recording(&mut frame),
         }
@@ -449,6 +451,121 @@ impl Scope<'_> {
         let hand = Path::line(center, toward(left, radius * 0.72));
         frame.stroke(&hand, Stroke::default().with_color(SIGNAL).with_width(3.0));
         frame.fill(&Path::circle(center, 5.0), SIGNAL);
+    }
+
+    /// Windows overlapping on a desk; one after the other is picked out,
+    /// whole, even where another covers it.
+    fn windows(&self, frame: &mut Frame) {
+        let area = frame.size();
+        let unit = Size::new(area.width * 0.42, area.height * 0.42);
+        let places = [
+            Point::new(area.width * 0.12, area.height * 0.16),
+            Point::new(area.width * 0.36, area.height * 0.28),
+            Point::new(area.width * 0.24, area.height * 0.44),
+        ];
+        let chosen = (self.cycle(6.0) * 3.0) as usize % 3;
+        for corner in &places {
+            frame.fill_rectangle(*corner, unit, PANEL);
+            frame.fill_rectangle(*corner, unit, faded(INK, 0.05));
+            draw::outline(frame, *corner, unit, faded(INK, 0.4), 1.0);
+            // A title bar with its three dots.
+            let bar = Size::new(unit.width, 18.0);
+            frame.fill_rectangle(*corner, bar, faded(INK, 0.08));
+            for dot in 0..3 {
+                let at = *corner + Vector::new(12.0 + 10.0 * dot as f32, 9.0);
+                frame.fill(&Path::circle(at, 2.5), faded(INK, 0.35));
+            }
+        }
+        // The chosen one is drawn again on top, as Seized Desktop takes it.
+        if let Some(corner) = places.get(chosen) {
+            let lift = Vector::new(0.0, -6.0 * ease((self.cycle(2.0) * 3.0).min(1.0)));
+            draw::outline(frame, *corner + lift, unit, faded(SIGNAL, 0.9), 2.0);
+            draw::corners(
+                frame,
+                *corner + lift + Vector::new(-8.0, -8.0),
+                Size::new(unit.width + 16.0, unit.height + 16.0),
+                14.0,
+                SIGNAL,
+                2.0,
+            );
+        }
+    }
+
+    /// A grid of glyphs; one after the other is picked and grows.
+    fn glyphs(&self, frame: &mut Frame) {
+        const GLYPHS: [&str; 12] = ["→", "✓", "€", "★", "♥", "…", "°", "±", "©", "∞", "½", "⌘"];
+        let area = frame.size();
+        let step = Vector::new(area.width * 0.16, area.height * 0.2);
+        let corner = Point::new(area.width * 0.18, area.height * 0.22);
+        let chosen = (self.cycle(7.0) * GLYPHS.len() as f32) as usize % GLYPHS.len();
+        for (place, glyph) in GLYPHS.iter().enumerate() {
+            let (column, row) = ((place % 4) as f32, (place / 4) as f32);
+            let center =
+                corner + Vector::new(step.x * column + step.x / 2.0, step.y * row + step.y / 2.0);
+            let is_chosen = place == chosen;
+            let size = Size::new(step.x * 0.8, step.y * 0.8);
+            let top_left = center - Vector::new(size.width / 2.0, size.height / 2.0);
+            if is_chosen {
+                frame.fill_rectangle(top_left, size, faded(INK, 0.1));
+                draw::outline(frame, top_left, size, faded(SIGNAL, 0.9), 1.5);
+            }
+            frame.fill_text(canvas::Text {
+                content: (*glyph).to_owned(),
+                position: center,
+                color: if is_chosen { INK } else { faded(INK, 0.55) },
+                size: (if is_chosen { 34.0 } else { 26.0 }).into(),
+                align_x: iced::alignment::Horizontal::Center.into(),
+                align_y: iced::alignment::Vertical::Center,
+                ..canvas::Text::default()
+            });
+        }
+    }
+
+    /// A countdown of three, then the screen freezes.
+    fn later(&self, frame: &mut Frame) {
+        let area = frame.size();
+        let center = Point::new(area.width / 2.0, area.height / 2.0);
+        let time = self.cycle(4.0) * 4.0;
+        let radius = area.height * 0.26;
+        if time < 3.0 {
+            let left = 3 - time as u32;
+            let part = time.fract();
+            let ring = Path::circle(center, radius);
+            frame.stroke(
+                &ring,
+                Stroke::default()
+                    .with_color(faded(INK, 0.15))
+                    .with_width(2.0),
+            );
+            // The arc that runs out within each second.
+            let arc = Path::new(|path| {
+                let steps = 48;
+                for step in 0..=steps {
+                    let turn = (1.0 - part) * step as f32 / steps as f32;
+                    let (sin, cos) = (turn * std::f32::consts::TAU).sin_cos();
+                    let point = center + Vector::new(sin * radius, -cos * radius);
+                    if step == 0 {
+                        path.move_to(point);
+                    } else {
+                        path.line_to(point);
+                    }
+                }
+            });
+            frame.stroke(&arc, Stroke::default().with_color(SIGNAL).with_width(3.0));
+            draw::label(
+                frame,
+                left.to_string(),
+                center + Vector::new(-5.0, -8.0),
+                INK,
+            );
+        } else {
+            // Frozen: brackets lock on around the whole desk.
+            let corner = Point::new(area.width * 0.12, area.height * 0.14);
+            let size = Size::new(area.width * 0.76, area.height * 0.72);
+            frame.fill_rectangle(corner, size, faded(INK, 0.05));
+            draw::corners(frame, corner, size, 18.0, SIGNAL, 2.0);
+            draw::label(frame, "frozen", corner + Vector::new(14.0, 12.0), MUTED);
+        }
     }
 
     /// Pictures side by side, chosen one after the other.

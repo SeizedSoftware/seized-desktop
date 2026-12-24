@@ -38,6 +38,10 @@ pub enum Error {
     #[error(transparent)]
     Toast(#[from] ToastError),
     #[error(transparent)]
+    Emoji(#[from] desktop_ui::emoji::EmojiError),
+    #[error(transparent)]
+    Windows(#[from] desktop_ui::windows::WindowsError),
+    #[error(transparent)]
     HistoryWindow(#[from] desktop_ui::history::HistoryError),
     #[error(transparent)]
     History(#[from] desktop_history::HistoryError),
@@ -69,18 +73,6 @@ pub enum Error {
     Post(#[source] io::Error),
     #[error("could not read {0}")]
     Unreadable(String, #[source] io::Error),
-    #[error(transparent)]
-    ResearchWindow(#[from] desktop_ui::research::ResearchError),
-    #[error(transparent)]
-    Research(#[from] desktop_research::ResearchError),
-    #[error("a question is being answered already")]
-    IsResearching,
-    #[error("{0}")]
-    NoAnswer(String),
-    #[error("could not write to the terminal")]
-    Terminal(#[source] io::Error),
-    #[error("could not make a secret")]
-    Secret(#[source] io::Error),
     #[error(transparent)]
     CatalogueWindow(#[from] CatalogueError),
     #[error("could not open the screenshot catalogue")]
@@ -144,4 +136,9 @@ pub enum Error {
     Clipboard(#[from] wl_clipboard_rs::copy::Error),
     #[error("the settings turn off both saving and copying, so the screenshot would be lost")]
     NowhereToGo,
+    /// A message that says it all.
+    #[error("{0}")]
+    Said(String),
+    #[error(transparent)]
+    Welcome(#[from] desktop_ui::welcome::WelcomeError),
 }

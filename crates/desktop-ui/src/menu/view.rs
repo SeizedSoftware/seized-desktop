@@ -1,29 +1,27 @@
 //! Draws the menu: every tool in its section, or the search results, with the
 //! selected one large at the right.
 
-use std::time::Duration;
-
 use desktop_core::{
     Module, Target, Tool,
     search::{App, Entry},
 };
 use iced::{
     Alignment::Center,
-    Element,
+    Color, Element,
     Length::{Fill, FillPortion, Fixed},
     Padding, mouse,
     widget::{
-        button, canvas, column, container, mouse_area, responsive, row, space, text,
+        button, canvas, column, container, mouse_area, responsive, row, space, stack, text,
         text::Wrapping, text_input,
     },
 };
 
 use super::state::{Input, Menu};
 use crate::{
-    theme::{BOLD, FONT, INK, MUTED, PENDING, SIGNAL, faded, size, styles},
+    theme::{BOLD, INK, MUTED, PENDING, SIGNAL, faded, size, styles},
     widgets::{
-        RECORDER_HEIGHT, Scope, motion,
-        panel::{OPENING, framed_open, hint, rule, vertical_rule},
+        RECORDER_HEIGHT, Scope,
+        panel::{framed_open, hint, rule, vertical_rule},
         recorder,
     },
 };
@@ -32,14 +30,16 @@ use crate::{
 pub const PROMPT: &str = "prompt";
 
 /// Between one section coming in and the next.
-const STAGGER: Duration = Duration::from_millis(55);
-const SECTION_IN: Duration = Duration::from_millis(380);
-const SELECTION_IN: Duration = Duration::from_millis(200);
 /// What a section takes besides its tools: its title, line and margins.
 const SECTION_TOP: f32 = 114.0;
 const GAP: f32 = 18.0;
 /// Below this height a tool shows only its name.
 const ROOMY: f32 = 48.0;
+const ROW_GAP: f32 = 2.0;
+const CARD_PADDING: f32 = 22.0;
+/// Where the words of a row start, right of the highlight's bar.
+const INDENT: f32 = 20.0;
+const RESULT_HEIGHT: f32 = 56.0;
 
 pub fn view(menu: &Menu) -> Element<'_, Input> {
     let opened = menu.since_opened();
@@ -91,9 +91,11 @@ fn top(menu: &Menu) -> Element<'_, Input> {
     row![
         brand,
         container(field).width(Fill),
-        text(format!("{count} tools in {} sections", Module::ALL.len()))
+        text(format!("{count} tools"))
             .size(size::SMALL)
             .color(MUTED),
+        text("Open with").size(size::SMALL).color(MUTED),
+        hotkey_button(menu, Target::Menu),
     ]
     .spacing(28)
     .align_y(Center)
@@ -112,7 +114,8 @@ fn sections(menu: &Menu) -> Element<'_, Input> {
         // The tools grow with the room, so a large screen is not half empty.
         let card = (space.height - GAP) / 2.0;
         let tile = ((card - SECTION_TOP - 2.0 * (most - 1.0)) / most).clamp(36.0, 96.0);
-        grid(menu, tile)
+        let width = (space.width - 2.0 * GAP) / 3.0;
+        grid(menu, tile, width)
     });
     container(content)
         .padding(24)
@@ -121,40 +124,40 @@ fn sections(menu: &Menu) -> Element<'_, Input> {
         .into()
 }
 
-fn grid(menu: &Menu, tile: f32) -> Element<'_, Input> {
-    let opened = menu.since_opened();
+fn grid(menu: &Menu, tile: f32, width: f32) -> Element<'_, Input> {
     let mut lines = column![].spacing(18);
     for (line, modules) in Module::ALL.chunks(3).enumerate() {
         let mut cards = row![].spacing(18).height(Fill);
         for (column, module) in modules.iter().enumerate() {
             let number = line * 3 + column;
-            let delay = OPENING / 2 + STAGGER * number as u32;
-            let progress = motion::progress(opened, delay, SECTION_IN);
-            let card = container(section(menu, *module, number + 1, tile))
+            let card = container(section(menu, *module, number + 1, tile, width))
                 .width(Fill)
                 .height(Fill);
-            cards = cards.push(motion::reveal(card, progress));
+            cards = cards.push(card);
         }
         lines = lines.push(cards);
     }
     lines.into()
 }
 
-fn section(menu: &Menu, module: Module, number: usize, height: f32) -> Element<'_, Input> {
-    let current = match menu.current() {
-        Some(Entry::Tool(tool)) => Some(tool.module),
-        _ => None,
-    };
-    let is_active = current == Some(module);
+fn section(
+    menu: &Menu,
+    module: Module,
+    number: usize,
+    height: f32,
+    width: f32,
+) -> Element<'_, Input> {
+    let index = number - 1;
+    let presence = menu.motion.presence[index].value.clamp(0.0, 1.0);
     let title = row![
         text(format!("{number:02}"))
             .font(BOLD)
             .size(size::SMALL)
-            .color(SIGNAL),
+            .color(mix(faded(MUTED, 0.7), SIGNAL, presence)),
         text(module.label().to_uppercase())
             .font(BOLD)
             .size(size::BODY)
-            .color(if is_active { INK } else { MUTED }),
+            .color(mix(MUTED, INK, presence)),
         space::horizontal(),
         text(module.tools().count().to_string())
             .size(size::SMALL)
@@ -162,26 +165,27 @@ fn section(menu: &Menu, module: Module, number: usize, height: f32) -> Element<'
     ]
     .spacing(12)
     .align_y(Center);
-    // The accent grows under the section that holds the selected tool.
-    let grown = if is_active {
-        motion::progress(menu.since_selected(), Duration::ZERO, SELECTION_IN)
-    } else {
-        0.0
-    };
+    // Red only where you are: the accent grows and lights up under the
+    // section that holds the highlight, and stays a quiet grey elsewhere.
+    let accent_color = mix(faded(INK, 0.16), SIGNAL, presence);
     let accent = row![
         container(space())
-            .width(Fixed(28.0 + 92.0 * grown))
+            .width(Fixed(28.0 + 92.0 * presence))
             .height(2)
-            .style(styles::marker(true)),
+            .style(move |_: &iced::Theme| container::background(accent_color)),
         rule(),
     ]
     .align_y(Center);
-    let mut tools = column![].spacing(2);
-    for tool in module.tools() {
+    let mut tools = column![].spacing(ROW_GAP);
+    let mut shown = 0;
+    for (row, tool) in module.tools().enumerate() {
         if let Some(place) = menu.place(tool.id) {
-            tools = tools.push(tile(menu, tool, place, height));
+            let lit = menu.motion.lit(index, row);
+            tools = tools.push(tile(menu, tool, place, height, width, lit));
+            shown += 1;
         }
     }
+    let highlight = glider(menu.motion.glide[index].value, presence, height, shown);
     container(
         column![
             title,
@@ -193,47 +197,89 @@ fn section(menu: &Menu, module: Module, number: usize, height: f32) -> Element<'
             )
             .clip(true),
             accent,
-            tools,
+            stack![highlight, tools],
         ]
         .spacing(12),
     )
-    .padding([20, 22])
+    .padding([20.0, CARD_PADDING])
     .width(Fill)
     .height(Fill)
-    .style(styles::card(is_active))
+    .style(styles::card_lit(presence))
     .into()
 }
 
-fn tile<'a>(menu: &'a Menu, tool: &'static Tool, place: usize, height: f32) -> Element<'a, Input> {
+/// The highlight behind the rows: it glides to the row at `at` (a fraction
+/// while moving) and is as visible as `presence`. It fills the room, because
+/// the first layer of a stack decides how large the stack is.
+fn glider<'a>(at: f32, presence: f32, height: f32, rows: usize) -> Element<'a, Input> {
+    if presence <= 0.001 || rows == 0 {
+        return space().width(Fill).height(Fill).into();
+    }
+    let at = at.clamp(0.0, (rows - 1) as f32);
+    let bar = container(space())
+        .width(Fixed(3.0))
+        .height(Fill)
+        .style(move |_: &iced::Theme| container::background(faded(SIGNAL, presence)));
+    let plate = container(bar)
+        .width(Fill)
+        .height(Fixed(height))
+        .style(move |_: &iced::Theme| container::background(faded(INK, 0.075 * presence)));
+    column![space().height(Fixed(at * (height + ROW_GAP))), plate]
+        .width(Fill)
+        .height(Fill)
+        .into()
+}
+
+/// From `from` to `to` by `amount`.
+fn mix(from: Color, to: Color, amount: f32) -> Color {
+    let amount = amount.clamp(0.0, 1.0);
+    let step = |a: f32, b: f32| a + (b - a) * amount;
+    Color::from_rgba(
+        step(from.r, to.r),
+        step(from.g, to.g),
+        step(from.b, to.b),
+        step(from.a, to.a),
+    )
+}
+
+fn tile<'a>(
+    menu: &'a Menu,
+    tool: &'static Tool,
+    place: usize,
+    height: f32,
+    width: f32,
+    lit: f32,
+) -> Element<'a, Input> {
     let selected = menu.selected() == place;
-    let lit = if selected {
-        motion::progress(menu.since_selected(), Duration::ZERO, SELECTION_IN)
-    } else {
-        0.0
-    };
     let large = height >= 76.0;
+    let name_size = if large { 21.0 } else { size::ITEM };
+    let about_size = if large { size::BODY } else { size::SMALL };
     let name = text(tool.name)
-        .size(if large { 21.0 } else { size::ITEM })
-        .font(if selected { BOLD } else { FONT })
+        .size(name_size)
+        .color(mix(faded(INK, 0.86), INK, lit))
         .wrapping(Wrapping::None);
+    let hotkey = menu.hotkey(Target::Tool(tool.id));
+    // Room for the words: the card, less its padding, the indent and a hotkey.
+    let chip = hotkey.map_or(0.0, |hotkey| hotkey.to_string().len() as f32 * 7.8 + 16.0);
+    // The row keeps a gap of 16 before the hotkey, also when there is none.
+    let room = width - 2.0 * CARD_PADDING - INDENT - 12.0 - 16.0 - chip;
+    let lines = if height >= 84.0 { 2 } else { 1 };
     let about = (height >= ROOMY).then(|| {
-        text(first_sentence(tool.summary))
-            .size(if large { size::BODY } else { size::SMALL })
-            .color(MUTED)
+        text(fit(first_sentence(tool.summary), room, about_size, lines))
+            .size(about_size)
+            .color(mix(MUTED, faded(INK, 0.8), lit))
+            .line_height(1.3)
             .wrapping(Wrapping::None)
     });
-    let key: Element<_> = match menu.hotkey(Target::Tool(tool.id)) {
+    let key: Element<_> = match hotkey {
         Some(hotkey) => container(text(hotkey.to_string()).size(size::SMALL).color(INK))
             .padding([3, 8])
             .style(styles::chip)
             .into(),
         None => space().into(),
     };
+    // The words never move: the highlight moves behind them.
     let content = row![
-        container(space())
-            .width(Fixed(3.0))
-            .height(Fixed(height * lit))
-            .style(styles::marker(true)),
         container(column![name, about].spacing(4))
             .clip(true)
             .width(Fill),
@@ -241,7 +287,8 @@ fn tile<'a>(menu: &'a Menu, tool: &'static Tool, place: usize, height: f32) -> E
     ]
     .spacing(16)
     .align_y(Center)
-    .padding(Padding::ZERO.right(12));
+    .height(Fill)
+    .padding(Padding::ZERO.left(INDENT).right(12));
     mouse_area(
         button(content)
             .on_press(if selected {
@@ -252,11 +299,46 @@ fn tile<'a>(menu: &'a Menu, tool: &'static Tool, place: usize, height: f32) -> E
             .padding(0)
             .width(Fill)
             .height(height)
-            .style(styles::lit_row(lit)),
+            .style(styles::pressable),
     )
     .on_enter(Input::Select(place))
     .interaction(mouse::Interaction::Pointer)
     .into()
+}
+
+/// `words` cut to what fits in `lines` lines of `room` pixels, with an
+/// ellipsis when it is cut. The font is monospaced: a letter is 0.6 of its
+/// size, and one letter is kept spare so a line never wraps by itself.
+fn fit(words: &str, room: f32, size: f32, lines: usize) -> String {
+    let per_line = ((room / (size * 0.6)).floor() as usize)
+        .saturating_sub(1)
+        .max(8);
+    let mut kept: Vec<String> = vec![String::new()];
+    for word in words.split_whitespace() {
+        let line = kept.last_mut().map_or(0, |line| line.chars().count());
+        let needed = line + usize::from(line > 0) + word.chars().count();
+        if needed > per_line {
+            if kept.len() == lines {
+                let last = kept.last_mut();
+                if let Some(last) = last {
+                    while last.chars().count() + 1 > per_line {
+                        last.pop();
+                    }
+                    let trimmed = last.trim_end_matches([',', ';', ':', ' ']).to_owned();
+                    *last = format!("{trimmed}…");
+                }
+                return kept.join("\n");
+            }
+            kept.push(String::new());
+        }
+        if let Some(line) = kept.last_mut() {
+            if !line.is_empty() {
+                line.push(' ');
+            }
+            line.push_str(word);
+        }
+    }
+    kept.join("\n")
 }
 
 /// What a summary says first, short enough for one line.
@@ -279,7 +361,12 @@ fn results(menu: &Menu) -> Element<'_, Input> {
         .padding([16, 28])
         .into()
     } else {
-        column(menu.rows().map(|(place, entry)| result(menu, place, entry))).into()
+        let rows = menu.rows().enumerate();
+        let list = column(rows.map(|(row, (place, entry))| result(menu, place, entry, row)));
+        let count = menu.rows().count();
+        let presence = menu.motion.list_presence.value.clamp(0.0, 1.0);
+        let highlight = glider(menu.motion.list.value, presence, RESULT_HEIGHT, count);
+        stack![highlight, list].into()
     };
     mouse_area(
         container(list)
@@ -294,28 +381,20 @@ fn results(menu: &Menu) -> Element<'_, Input> {
     .into()
 }
 
-fn result<'a>(menu: &'a Menu, place: usize, entry: &'a Entry) -> Element<'a, Input> {
+fn result<'a>(menu: &'a Menu, place: usize, entry: &'a Entry, row: usize) -> Element<'a, Input> {
     let selected = menu.selected() == place;
-    let lit = if selected {
-        motion::progress(menu.since_selected(), Duration::ZERO, SELECTION_IN)
-    } else {
-        0.0
-    };
+    let lit = menu.motion.lit_result(row);
     let (name, kind, state) = match entry {
         Entry::Tool(tool) => (tool.name, tool.module.label(), availability(tool)),
         Entry::App(app) => (app.name.as_str(), "Program", space().into()),
         Entry::Answer(answer) => (answer.as_str(), "Answer", space().into()),
     };
     let content = row![
-        container(space())
-            .width(3)
-            .height(Fixed(56.0 * lit))
-            .style(styles::marker(true)),
         container(
             column![
                 text(name)
                     .size(size::ITEM)
-                    .font(if selected { BOLD } else { FONT })
+                    .color(mix(faded(INK, 0.86), INK, lit))
                     .wrapping(Wrapping::None),
                 text(kind).size(size::SMALL).color(MUTED),
             ]
@@ -327,7 +406,8 @@ fn result<'a>(menu: &'a Menu, place: usize, entry: &'a Entry) -> Element<'a, Inp
     ]
     .spacing(22)
     .align_y(Center)
-    .padding(Padding::ZERO.right(24));
+    .height(Fill)
+    .padding(Padding::ZERO.left(INDENT).right(24));
     mouse_area(
         button(content)
             .on_press(if selected {
@@ -337,10 +417,11 @@ fn result<'a>(menu: &'a Menu, place: usize, entry: &'a Entry) -> Element<'a, Inp
             })
             .padding(0)
             .width(Fill)
-            .height(56)
-            .style(styles::lit_row(lit)),
+            .height(RESULT_HEIGHT)
+            .style(styles::pressable),
     )
     .on_enter(Input::Select(place))
+    .interaction(mouse::Interaction::Pointer)
     .into()
 }
 
@@ -353,17 +434,58 @@ fn availability(tool: &Tool) -> Element<'static, Input> {
     text(label).size(size::SMALL).color(color).into()
 }
 
+/// The selected entry, large. When the selection changes, the old one fades
+/// out quickly and the new one comes in, so the change reads as one movement.
 fn details(menu: &Menu) -> Element<'_, Input> {
-    let content = match menu.current() {
-        Some(Entry::Tool(tool)) => tool_details(menu, tool),
-        Some(Entry::App(app)) => app_details(app),
-        Some(Entry::Answer(answer)) => answer_details(answer),
-        None => space().into(),
+    const OUT: f32 = 0.35;
+    let change = menu.motion.preview.value.clamp(0.0, 1.0);
+    let content = match &menu.motion.previous {
+        Some(previous) if change < OUT => {
+            fade(entry_details(menu, Some(previous)), change / OUT, 0.0)
+        }
+        _ => {
+            let shown = ((change - OUT) / (1.0 - OUT)).clamp(0.0, 1.0);
+            let shown = if menu.motion.previous.is_some() {
+                shown
+            } else {
+                1.0
+            };
+            fade(
+                entry_details(menu, menu.current()),
+                1.0 - shown,
+                8.0 * (1.0 - shown),
+            )
+        }
     };
     container(content)
         .padding(28)
         .width(FillPortion(7))
         .height(Fill)
+        .into()
+}
+
+fn entry_details<'a>(menu: &'a Menu, entry: Option<&'a Entry>) -> Element<'a, Input> {
+    match entry {
+        Some(Entry::Tool(tool)) => tool_details(menu, tool),
+        Some(Entry::App(app)) => app_details(app),
+        Some(Entry::Answer(answer)) => answer_details(answer),
+        None => space().into(),
+    }
+}
+
+/// `content` under a cover of the panel's colour, `hidden` from 0 to 1, and
+/// lowered by `drop` pixels.
+fn fade(content: Element<'_, Input>, hidden: f32, drop: f32) -> Element<'_, Input> {
+    let hidden = hidden.clamp(0.0, 1.0);
+    if hidden <= 0.001 {
+        return content;
+    }
+    let cover = container(space())
+        .width(Fill)
+        .height(Fill)
+        .style(move |_: &iced::Theme| container::background(faded(crate::theme::PANEL, hidden)));
+    container(stack![content, cover])
+        .padding(Padding::ZERO.top(drop))
         .into()
 }
 
@@ -427,12 +549,11 @@ fn tool_details<'a>(menu: &'a Menu, tool: &'static Tool) -> Element<'a, Input> {
         .align_y(Center),
     ]
     .spacing(12);
-    let shown = motion::progress(menu.since_selected(), Duration::ZERO, SELECTION_IN);
     column![
         container(scope)
             .height(FillPortion(5))
             .style(styles::screen),
-        container(motion::reveal(words, shown)).height(FillPortion(3)),
+        container(words).height(FillPortion(3)),
     ]
     .spacing(26)
     .into()
@@ -491,35 +612,78 @@ fn pick<'a>(
     .into()
 }
 
+/// The action bar: what is selected on the left, what the keys do with it
+/// on the right, the main action brightest.
 fn footer(menu: &Menu) -> Element<'_, Input> {
-    let hints = if menu.is_browsing() {
+    let (name, kind) = match menu.current() {
+        Some(Entry::Tool(tool)) => (tool.name, tool.module.label()),
+        Some(Entry::App(app)) => (app.name.as_str(), "Program"),
+        Some(Entry::Answer(answer)) => (answer.as_str(), "Answer"),
+        None => ("Nothing found", ""),
+    };
+    let selected = row![
+        container(space())
+            .width(Fixed(3.0))
+            .height(Fixed(14.0))
+            .style(styles::marker(true)),
+        text(name)
+            .size(size::SMALL)
+            .color(INK)
+            .wrapping(Wrapping::None),
+        text(kind).size(size::SMALL).color(MUTED),
+    ]
+    .spacing(10)
+    .align_y(Center);
+    let moves = if menu.is_browsing() {
         row![
             hint("↑↓", "tool"),
             hint("←→", "section"),
-            hint("Enter", "start"),
-            hint("Type", "search"),
+            hint("Type", "search")
         ]
     } else {
-        row![
-            hint("↑↓", "choose"),
-            hint("Enter", "start"),
-            hint("Esc", "close"),
-            space(),
-        ]
+        row![hint("↑↓", "choose")]
     };
+    let start = row![
+        text("Start").size(size::SMALL).color(INK),
+        container(text("Enter").font(BOLD).size(size::SMALL).color(INK))
+            .padding([2, 8])
+            .style(styles::chip),
+    ]
+    .spacing(8)
+    .align_y(Center);
     row![
-        hints.spacing(22),
-        hint("Ctrl+H", "set hotkey"),
+        selected,
+        space::horizontal(),
+        moves.spacing(22),
+        vertical_rule(),
+        hint("Ctrl+H", "hotkey"),
         hint("Ctrl+,", "settings"),
         hint("Esc", "close"),
-        space::horizontal(),
-        text("Open Seized Desktop with")
-            .size(size::SMALL)
-            .color(MUTED),
-        hotkey_button(menu, Target::Menu),
+        start,
     ]
     .spacing(22)
     .align_y(Center)
-    .padding([10, 32])
+    .height(Fixed(44.0))
+    .padding([0, 32])
     .into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fit;
+
+    #[test]
+    fn long_words_get_two_lines_and_an_ellipsis() {
+        let words = "Takes every monitor at full resolution, to the clipboard and a PNG file";
+        // 20 letters a line at size 10 is 120 pixels, less one spare.
+        let fitted = fit(words, 120.0, 10.0, 2);
+        let lines: Vec<_> = fitted.lines().collect();
+        assert_eq!(lines.len(), 2);
+        assert!(
+            lines.iter().all(|line| line.chars().count() <= 19),
+            "{fitted}"
+        );
+        assert!(fitted.ends_with('…'));
+        assert_eq!(fit("Short", 120.0, 10.0, 2), "Short");
+    }
 }

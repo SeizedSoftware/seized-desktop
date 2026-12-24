@@ -1,5 +1,8 @@
 # 18. Research with a model on the computer itself
 
+> **Taken out for version 1.** The owner chose to leave AI out of version 1. The code is in the git history from before
+> this note, to bring back in a later version.
+
 ## Context
 
 A question should get an answer from the web within seconds, without an account and without sending the conversation to a

@@ -9,7 +9,7 @@ use iced::{
     widget::{
         button, canvas,
         canvas::{Frame, Geometry},
-        column, container, opaque, row, space, text,
+        column, container, row, space, text,
     },
 };
 
@@ -26,7 +26,7 @@ pub fn toolbar(editor: &Editor) -> Element<'_, Input> {
     let bar = column![tools, style_row(editor), action_row(editor), status(editor)]
         .spacing(12)
         .align_x(Center);
-    container(opaque(
+    container(crate::widgets::solid::solid(
         container(bar).padding([14, 18]).style(styles::panel),
     ))
     .center_x(Fill)

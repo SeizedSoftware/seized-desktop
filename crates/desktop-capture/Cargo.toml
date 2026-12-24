@@ -3,8 +3,8 @@ name = "desktop-capture"
 description = "Reads pixels from the screen. The only crate that talks to Wayland's capture protocols."
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
 license.workspace = true
+rust-version.workspace = true
 repository.workspace = true
 publish.workspace = true
 

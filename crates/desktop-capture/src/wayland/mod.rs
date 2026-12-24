@@ -7,6 +7,7 @@ mod stream;
 
 use desktop_core::{Area, Frame, FrameError, Rect, Size, desktop::Monitor};
 use smithay_client_toolkit::{
+    foreign_toplevel_list::ForeignToplevelList,
     output::{OutputInfo, OutputState},
     registry::RegistryState,
     shm::{Shm, raw::RawPool},
@@ -17,6 +18,8 @@ use wayland_client::{
     protocol::{wl_buffer::WlBuffer, wl_output, wl_output::WlOutput},
 };
 use wayland_protocols::ext::{
+    image_capture_source::v1::client::ext_foreign_toplevel_image_capture_source_manager_v1::ExtForeignToplevelImageCaptureSourceManagerV1 as WindowSources,
+    image_capture_source::v1::client::ext_image_capture_source_v1::ExtImageCaptureSourceV1,
     image_capture_source::v1::client::ext_output_image_capture_source_manager_v1::ExtOutputImageCaptureSourceManagerV1 as SourceManager,
     image_copy_capture::v1::client::ext_image_copy_capture_manager_v1::{
         ExtImageCopyCaptureManagerV1 as CaptureManager, Options,
@@ -36,8 +39,20 @@ pub struct Session {
     queue: EventQueue<State>,
     state: State,
     sources: SourceManager,
+    /// Pictures of single windows, when the compositor offers them.
+    window_sources: Option<WindowSources>,
     captures: CaptureManager,
     globals: GlobalList,
+}
+
+/// An open window, as the compositor describes it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Window {
+    /// Stays the same while the window is open.
+    pub id: String,
+    pub title: String,
+    /// Which program it belongs to, such as `firefox`.
+    pub app: String,
 }
 
 impl Session {
@@ -52,10 +67,12 @@ impl Session {
         let captures = globals
             .bind(&handle, 1..=1, Capture)
             .map_err(unsupported(CaptureManager::interface().name))?;
+        let window_sources = globals.bind(&handle, 1..=1, Capture).ok();
         let shm = Shm::bind(&globals, &handle).map_err(unsupported("wl_shm"))?;
         let mut state = State::new(
             RegistryState::new(&globals),
             OutputState::new(&globals, &handle),
+            ForeignToplevelList::new(&globals, &handle),
             shm,
         );
         // The monitors describe themselves in reply to being bound.
@@ -65,9 +82,41 @@ impl Session {
             queue,
             state,
             sources,
+            window_sources,
             captures,
             globals,
         })
+    }
+
+    /// The open windows, in the order the compositor lists them.
+    pub fn windows(&mut self) -> Result<Vec<Window>, CaptureError> {
+        // The windows describe themselves after the list is bound.
+        self.queue.roundtrip(&mut self.state)?;
+        let list = &self.state.windows;
+        Ok(list
+            .toplevels()
+            .iter()
+            .filter_map(|handle| list.info(handle))
+            .map(|info| Window {
+                id: info.identifier,
+                title: info.title,
+                app: info.app_id,
+            })
+            .collect())
+    }
+
+    /// Takes one window, at its full resolution, also when it is covered.
+    pub fn capture_window(&mut self, id: &str) -> Result<Frame, CaptureError> {
+        let sources = self.window_sources.clone().ok_or(CaptureError::NoWindows)?;
+        let list = &self.state.windows;
+        let handle = list
+            .toplevels()
+            .iter()
+            .find(|handle| list.info(handle).is_some_and(|info| info.identifier == id))
+            .cloned()
+            .ok_or(CaptureError::WindowGone)?;
+        let source = sources.create_source(&handle, &self.queue.handle(), Capture);
+        self.shoot_source(source)?.into_frame()
     }
 
     pub fn monitors(&self) -> Vec<Monitor> {
@@ -136,8 +185,14 @@ impl Session {
     }
 
     fn shoot(&mut self, output: &WlOutput) -> Result<Shot, CaptureError> {
+        let source = self
+            .sources
+            .create_source(output, &self.queue.handle(), Capture);
+        self.shoot_source(source)
+    }
+
+    fn shoot_source(&mut self, source: ExtImageCaptureSourceV1) -> Result<Shot, CaptureError> {
         let handle = self.queue.handle();
-        let source = self.sources.create_source(output, &handle, Capture);
         let session = self
             .captures
             .create_session(&source, Options::empty(), &handle, Capture);

@@ -14,6 +14,8 @@ Early. What works today:
 | Menu | `seized-desktop` | Works |
 | Capture screen | `seized-desktop shot screen` | Works |
 | Capture region | `seized-desktop shot region` | Works |
+| Capture window | `seized-desktop shot window` | Works |
+| Capture in 3 seconds | `seized-desktop shot region --delay 3` | Works |
 | Capture scrolling page | `seized-desktop shot scroll` | Works |
 | Copy text | `seized-desktop text` | Works |
 | Clipboard history | `seized-desktop clipboard` | Works |
@@ -25,17 +27,30 @@ Early. What works today:
 | Record region | `seized-desktop record` | Works |
 | Video editor | `seized-desktop video` | Works |
 | Convert pictures | `seized-desktop convert` | Works |
-| Research | `seized-desktop research` | Works |
 | Send files | `seized-desktop send` | Works |
 | System monitor | `seized-desktop monitor` | Works |
 | Disk space | `seized-desktop space` | Works |
 | Quick notes | `seized-desktop note` | Works |
 | Text snippets | `seized-desktop snippet` | Works |
+| Emoji and symbols | `seized-desktop emoji` | Works |
 | Timer | `seized-desktop timer` | Works |
 | Settings | `seized-desktop settings` | Works |
 
-Built for and tested on Pop!_OS 24.04 with COSMIC. Any compositor with `ext-image-copy-capture-v1` and
-`wlr-layer-shell` may work, but none has been tried. X11, Windows and macOS are out of scope.
+### Works on
+
+| Desktop | Works | Why |
+|---|---|---|
+| COSMIC (Pop!_OS 24.04 and later) | Everything | Built and tested here |
+| Sway, Hyprland, niri | Probably, on recent versions | They offer the two Wayland protocols Seized Desktop needs; not tried |
+| KDE Plasma | Windows open; screenshots likely fail | KDE does not offer `ext-image-copy-capture-v1` |
+| GNOME (Ubuntu, Fedora) | No | GNOME offers neither `wlr-layer-shell` nor `ext-image-copy-capture-v1` |
+| X11, Windows, macOS | No | Out of scope |
+
+Hotkeys are set up for you on COSMIC. Elsewhere, bind `seized-desktop` (or any command below) in your desktop's own shortcut
+settings. The release binary needs glibc 2.39 or newer (Ubuntu 24.04, Fedora 40, Debian 13) on x86_64; on anything
+older, build it yourself.
+
+The first time you start Seized Desktop, a welcome screen shows what is installed and what each missing piece adds.
 
 ## Use
 
@@ -44,6 +59,8 @@ seized-desktop                              # open the menu
 seized-desktop shot region                  # drag a box around a part of the screen
 seized-desktop shot screen                  # every monitor, to the clipboard and a file
 seized-desktop shot screen --output eDP-1   # one monitor
+seized-desktop shot window                  # one window, chosen from pictures of them
+seized-desktop shot region --delay 3        # wait 3 seconds, to open a menu first
 seized-desktop shot scroll                  # a page that is longer than the screen
 seized-desktop text                         # copy the text in a part of the screen
 seized-desktop color                        # copy the color of a pixel
@@ -251,31 +268,6 @@ There are two ways:
 
 With a firewall, open its port: `sudo ufw allow 53317`.
 
-### Research
-
-`seized-desktop research` opens a window to ask something. A model on your own computer searches the web, reads several
-pages at once, and writes an answer with numbers that lead to its sources. Only the searches and the page visits go
-online.
-
-- **Quick** does a search or two and gives a short answer.
-- **Deep** does several searches, reads more pages and writes more.
-- **No web** uses only what the model knows. Nothing goes online.
-
-Tab changes the kind, Ctrl+1 to Ctrl+9 open a source, Ctrl+Y copies the answer with its sources, and Ctrl+N starts
-again. You can ask more about an answer. `seized-desktop research "your question"` answers in the terminal.
-
-A small model is fast but makes mistakes, so look at the sources when it matters.
-
-It needs three things, about 5.3 GB together:
-
-1. A model as a `.gguf` file in `~/.local/share/seized-desktop/models`. With several, the largest is used, or the one
-   you set as `model` under `[research]` in the settings file. It has to fit in the memory of your graphics card. Tested
-   with [LFM2.5 8B-A1B](https://huggingface.co/LiquidAI/LFM2.5-8B-A1B-GGUF) (`Q4_K_M`), in a version without refusals:
-   140 to 160 tokens per second on an RTX 4060 Laptop, and about half of that on battery.
-2. The server of [llama.cpp](https://github.com/ggml-org/llama.cpp/releases), unpacked in
-   `~/.local/share/seized-desktop/llama`, or installed as `llama-server`.
-3. Docker with the search engine SearXNG: `docker pull searxng/searxng`.
-
 ### Clipboard history
 
 `seized-desktop clipboard` finds back text and pictures you copied. Type to search, Enter copies it again, and
@@ -336,6 +328,22 @@ computer = true
 microphone = false
 ```
 
+## Your own tools
+
+Any command can become a tool: put a small file in `~/.config/seized-desktop/tools/`, and it shows in the menu when you search
+for it. `seized-desktop tool <name>` starts it, so a hotkey can too. `seized-desktop tool --example` writes one to start from:
+
+```toml
+name = "Shout"
+summary = "Makes the copied text upper case"
+command = "tr '[:lower:]' '[:upper:]'"
+input = "clipboard"   # nothing, clipboard, region or screen (a PNG on standard input)
+output = "clipboard"  # notice, clipboard or nothing; a PNG on standard output becomes a copied picture
+keywords = ["upper", "case"]
+```
+
+More in [docs/adding-a-tool.md](docs/adding-a-tool.md).
+
 ## Install
 
 Download the archive from [Releases](https://github.com/SeizedSoftware/seized-desktop/releases), then:
@@ -344,6 +352,7 @@ Download the archive from [Releases](https://github.com/SeizedSoftware/seized-de
 tar -xzf seized-desktop-*-linux-x86_64.tar.gz
 install -Dm755 seized-desktop-*/seized-desktop ~/.local/bin/seized-desktop
 install -Dm644 seized-desktop-*/seized-desktop.desktop ~/.local/share/applications/seized-desktop.desktop
+install -Dm644 seized-desktop-*/seized-desktop.svg ~/.local/share/icons/hicolor/scalable/apps/seized-desktop.svg
 ```
 
 ## Build
@@ -363,12 +372,17 @@ cargo clippy --all-targets --locked -- -D warnings
 cargo test --locked
 ```
 
-How the code is organised: [docs/architecture.md](docs/architecture.md). How to publish a version:
-[docs/releasing.md](docs/releasing.md).
+How the code is organised: [docs/architecture.md](docs/architecture.md). How to add a tool:
+[docs/adding-a-tool.md](docs/adding-a-tool.md). How to publish a version: [docs/releasing.md](docs/releasing.md). How to
+help: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
 Seized Desktop is free software under the GNU Affero General Public License, version 3 or (at your option) any later
 version: see [LICENSE](LICENSE). The bundled IBM Plex Mono fonts are under the
-[SIL Open Font License 1.1](assets/fonts/OFL.txt). Each release archive has the licences of the libraries it contains in
+[SIL Open Font License 1.1](assets/fonts/OFL.txt), and the emoji names are from emojibase-data under the
+[MIT License](assets/emoji/LICENSE-emojibase). Each release archive has the licences of the libraries it contains in
 `THIRD-PARTY.txt`.
+
+The names Seized Desktop and Seized Software are not covered by the licence. A fork that changes Seized Desktop should
+use a different name, so nobody mistakes it for this one.

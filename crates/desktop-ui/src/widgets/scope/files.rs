@@ -6,7 +6,7 @@ use iced::{
 };
 
 use super::{Scope, draw, ease};
-use crate::theme::{INK, MUTED, PANEL, SIGNAL, faded};
+use crate::theme::{INK, MUTED, SIGNAL, faded};
 
 impl Scope<'_> {
     /// A strip of film of which two handles keep a part.
@@ -152,42 +152,6 @@ impl Scope<'_> {
             let at = start + (end - start) * part - Vector::new(7.0, lift + 9.0);
             let alpha = (part * 6.0).min((1.0 - part) * 6.0).min(1.0);
             frame.fill_rectangle(at, Size::new(14.0, 18.0), faded(SIGNAL, alpha));
-        }
-    }
-
-    /// Pages that change places.
-    pub(super) fn pages(&self, frame: &mut Frame) {
-        let area = frame.size();
-        let page = Size::new(area.width * 0.17, area.height * 0.5);
-        let step = area.width * 0.21;
-        let first = Point::new(area.width * 0.1, area.height * 0.25);
-        let progress = ease((self.cycle(3.2) * 2.0 - 0.4).clamp(0.0, 1.0));
-        // The second and the third change places, one over the other.
-        let places = [0.0, 1.0 + progress, 2.0 - progress, 3.0];
-        for (index, place) in [
-            (0, places[0]),
-            (3, places[3]),
-            (2, places[2]),
-            (1, places[1]),
-        ] {
-            let moving = index == 1;
-            let lift = if moving {
-                (progress * std::f32::consts::PI).sin() * area.height * 0.12
-            } else {
-                0.0
-            };
-            let corner = first + Vector::new(step * place, -lift);
-            frame.fill_rectangle(corner, page, PANEL);
-            frame.fill_rectangle(corner, page, faded(INK, 0.06));
-            let edge = if moving { SIGNAL } else { faded(INK, 0.5) };
-            draw::outline(frame, corner, page, edge, if moving { 2.5 } else { 1.0 });
-            for line in 0..5 {
-                let width = [0.7, 0.55, 0.75, 0.4, 0.6][(line + index) % 5] * page.width;
-                let at = corner + Vector::new(10.0, 14.0 + 13.0 * line as f32);
-                frame.fill_rectangle(at, Size::new(width, 5.0), faded(INK, 0.5));
-            }
-            let number = corner + Vector::new(page.width / 2.0 - 4.0, page.height - 24.0);
-            draw::label(frame, (index + 1).to_string(), number, MUTED);
         }
     }
 }

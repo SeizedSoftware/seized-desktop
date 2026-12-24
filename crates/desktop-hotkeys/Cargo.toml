@@ -3,8 +3,8 @@ name = "desktop-hotkeys"
 description = "Registers Seized Desktop's hotkeys with the desktop. The only crate that knows how COSMIC stores shortcuts."
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
 license.workspace = true
+rust-version.workspace = true
 repository.workspace = true
 publish.workspace = true
 

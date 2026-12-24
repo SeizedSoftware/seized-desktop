@@ -3,8 +3,8 @@ name = "seized-desktop"
 description = "A desktop toolbox for Wayland: screenshots, annotation and recording in one binary."
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
 license.workspace = true
+rust-version.workspace = true
 repository.workspace = true
 publish.workspace = true
 
@@ -18,7 +18,6 @@ desktop-core.workspace = true
 desktop-history.workspace = true
 desktop-hotkeys.workspace = true
 desktop-record.workspace = true
-desktop-research.workspace = true
 desktop-ui.workspace = true
 jiff.workspace = true
 png.workspace = true
