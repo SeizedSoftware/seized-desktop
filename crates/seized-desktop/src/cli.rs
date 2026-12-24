@@ -65,8 +65,16 @@ pub enum Command {
         /// Else the files you copied, or a window to choose them
         files: Vec<PathBuf>,
     },
-    /// Ask something, with an answer from the web by a model on your computer
-    Research(ResearchArgs),
+    /// Start one of your own tools, or list them
+    Tool {
+        /// Its name. Without one, the tools are listed
+        name: Option<String>,
+        /// Write an example tool to start from
+        #[arg(long)]
+        example: bool,
+    },
+    /// Show what works on this computer, and set a hotkey
+    Welcome,
     /// Draw on a picture you already have
     Edit {
         /// The picture. Without one, it takes what is on the clipboard
@@ -81,6 +89,8 @@ pub enum Command {
     Note,
     /// Copy a text you need often, or write one
     Snippet,
+    /// Find an emoji or a symbol by its name and copy it
+    Emoji,
     /// Find back what you copied
     Clipboard {
         #[command(subcommand)]
@@ -142,6 +152,9 @@ pub enum HotkeyTarget {
     Menu,
     Region,
     Screen,
+    Window,
+    #[value(name = "later")]
+    Later,
     Scroll,
     Ruler,
     Text,
@@ -150,6 +163,7 @@ pub enum HotkeyTarget {
     Clipboard,
     Note,
     Snippet,
+    Emoji,
     Edit,
     Catalogue,
     Qr,
@@ -159,7 +173,6 @@ pub enum HotkeyTarget {
     DiskSpace,
     SystemMonitor,
     SendFiles,
-    Research,
     Timer,
     Settings,
 }
@@ -169,11 +182,14 @@ impl From<HotkeyTarget> for Target {
         match target {
             HotkeyTarget::Menu => Self::Menu,
             HotkeyTarget::Region => Self::Tool(ToolId::CaptureRegion),
+            HotkeyTarget::Window => Self::Tool(ToolId::CaptureWindow),
+            HotkeyTarget::Later => Self::Tool(ToolId::CaptureLater),
             HotkeyTarget::Scroll => Self::Tool(ToolId::CaptureScroll),
             HotkeyTarget::Ruler => Self::Tool(ToolId::Ruler),
             HotkeyTarget::Text => Self::Tool(ToolId::CopyText),
             HotkeyTarget::Color => Self::Tool(ToolId::PickColor),
             HotkeyTarget::Snippet => Self::Tool(ToolId::Snippets),
+            HotkeyTarget::Emoji => Self::Tool(ToolId::Emoji),
             HotkeyTarget::Note => Self::Tool(ToolId::QuickNotes),
             HotkeyTarget::Edit => Self::Tool(ToolId::EditPicture),
             HotkeyTarget::Catalogue => Self::Tool(ToolId::Catalogue),
@@ -183,7 +199,6 @@ impl From<HotkeyTarget> for Target {
             HotkeyTarget::DiskSpace => Self::Tool(ToolId::DiskSpace),
             HotkeyTarget::SystemMonitor => Self::Tool(ToolId::SystemMonitor),
             HotkeyTarget::SendFiles => Self::Tool(ToolId::SendFiles),
-            HotkeyTarget::Research => Self::Tool(ToolId::Research),
             HotkeyTarget::Settings => Self::Tool(ToolId::Settings),
             HotkeyTarget::Timer => Self::Tool(ToolId::Timer),
             HotkeyTarget::Clipboard => Self::Tool(ToolId::ClipboardHistory),
@@ -199,6 +214,8 @@ pub enum ShotTarget {
     Screen(ScreenArgs),
     /// A part of the screen that you select by dragging
     Region(RegionArgs),
+    /// One window, chosen from pictures of the open windows
+    Window(RegionArgs),
     /// A page that is longer than the screen. Again to finish
     Scroll(RegionArgs),
 }
@@ -208,6 +225,9 @@ pub struct ScreenArgs {
     /// Only this monitor, such as eDP-1 (see `seized-desktop monitors`)
     #[arg(long, value_name = "MONITOR")]
     pub output: Option<String>,
+    /// Wait this many seconds first
+    #[arg(long, value_name = "SECONDS", default_value_t = 0)]
+    pub delay: u64,
     #[command(flatten)]
     pub destination: Destination,
 }
@@ -217,6 +237,9 @@ pub struct RegionArgs {
     /// Skip the editor
     #[arg(long)]
     pub no_edit: bool,
+    /// Wait this many seconds first, to open a menu or hover something
+    #[arg(long, value_name = "SECONDS", default_value_t = 0)]
+    pub delay: u64,
     #[command(flatten)]
     pub destination: Destination,
 }
@@ -232,18 +255,6 @@ pub struct RecordArgs {
     /// Pause the recording that is running, or go on with it
     #[arg(long, conflicts_with_all = ["file", "no_copy"])]
     pub pause: bool,
-}
-
-#[derive(Debug, Default, Args)]
-pub struct ResearchArgs {
-    /// Answered here in the terminal. Without it, a window opens
-    pub question: Vec<String>,
-    /// Do several searches and read more pages
-    #[arg(long, conflicts_with = "offline")]
-    pub deep: bool,
-    /// Use only what the model knows
-    #[arg(long)]
-    pub offline: bool,
 }
 
 #[derive(Debug, Args)]

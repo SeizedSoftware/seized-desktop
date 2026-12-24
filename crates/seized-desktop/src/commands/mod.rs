@@ -6,14 +6,15 @@ mod color;
 mod convert;
 mod delivery;
 mod edit;
+mod emoji;
 mod hotkey;
 mod menu;
+mod mine;
 mod monitor;
 mod monitors;
 mod note;
 mod qr;
 mod record;
-mod research;
 mod ruler;
 mod scroll;
 mod send;
@@ -23,6 +24,7 @@ mod space;
 mod text;
 mod timer;
 mod video;
+mod welcome;
 
 use desktop_core::note::NoteKind;
 
@@ -43,6 +45,7 @@ pub fn run(cli: Cli) -> Result<(), Error> {
             | Command::Color(_)
             | Command::Note
             | Command::Snippet
+            | Command::Emoji
             | Command::Qr(_)
             | Command::Ruler(_)
             | Command::Settings
@@ -54,11 +57,11 @@ pub fn run(cli: Cli) -> Result<(), Error> {
             | Command::Send { .. }
             | Command::Edit { .. }
             | Command::Clipboard { action: None }
+            | Command::Welcome
             | Command::Shot {
-                target: ShotTarget::Region(_) | ShotTarget::Scroll(_)
+                target: ShotTarget::Region(_) | ShotTarget::Window(_) | ShotTarget::Scroll(_)
             }
-    ) || matches!(&command, Command::Timer { words } if words.is_empty())
-        || matches!(&command, Command::Research(args) if args.question.is_empty());
+    ) || matches!(&command, Command::Timer { words } if words.is_empty());
     let mut overlay = None;
     if opens_overlay {
         overlay = Lock::claim(OVERLAY)?;
@@ -72,12 +75,14 @@ pub fn run(cli: Cli) -> Result<(), Error> {
         Command::Shot { target } => match target {
             ShotTarget::Screen(args) => shot::screen(args),
             ShotTarget::Region(args) => shot::region(args, overlay),
+            ShotTarget::Window(args) => shot::window(args, overlay),
             ShotTarget::Scroll(args) => scroll::run(args, overlay),
         },
         Command::Color(args) => color::run(&args, overlay),
         Command::Text(args) => text::run(&args, overlay),
         Command::Note => note::run(NoteKind::Note, overlay),
         Command::Snippet => note::run(NoteKind::Snippet, overlay),
+        Command::Emoji => emoji::run(overlay),
         Command::Settings => settings::run(),
         Command::Catalogue => catalogue::run(overlay),
         Command::Ruler(args) => ruler::run(&args, overlay),
@@ -89,7 +94,8 @@ pub fn run(cli: Cli) -> Result<(), Error> {
         Command::Awake(args) => monitor::awake(&args),
         Command::StayAwake { seconds } => crate::awake::stay(seconds),
         Command::Send { files } => send::run(files),
-        Command::Research(args) => research::run(&args),
+        Command::Tool { name, example } => mine::run(name.as_deref(), example, overlay),
+        Command::Welcome => welcome::run(overlay),
         Command::Edit { file } => edit::run(file, overlay),
         Command::Timer { words } => timer::run(&words, overlay),
         Command::RingTimer { id } => timer::wait(&id),

@@ -10,6 +10,7 @@ mod wayland;
 
 pub use error::CaptureError;
 use std::time::Instant;
+pub use wayland::Window;
 
 use desktop_core::Area;
 pub use desktop_core::{Frame, desktop::Monitor};
@@ -47,6 +48,16 @@ impl Capturer {
     /// Follows one part of a monitor, with or without the pointer.
     pub fn stream(self, name: &str, area: Area, has_pointer: bool) -> Result<Stream, CaptureError> {
         wayland::Stream::start(self.session, name, area, has_pointer).map(Stream)
+    }
+
+    /// The open windows.
+    pub fn windows(&mut self) -> Result<Vec<Window>, CaptureError> {
+        self.session.windows()
+    }
+
+    /// Takes one window by its id, as [`Capturer::windows`] gives it.
+    pub fn capture_window(&mut self, id: &str) -> Result<Frame, CaptureError> {
+        self.session.capture_window(id)
     }
 
     /// Takes every monitor and joins them as they stand on the desk.

@@ -4,6 +4,7 @@ use desktop_core::{Size, Transform};
 use smithay_client_toolkit::{
     delegate_dispatch2, delegate_registry,
     dispatch2::Dispatch2,
+    foreign_toplevel_list::{ForeignToplevelList, ForeignToplevelListHandler},
     output::{OutputHandler, OutputState},
     reexports::protocols_wlr::layer_shell::v1::client::{
         zwlr_layer_shell_v1::ZwlrLayerShellV1,
@@ -23,8 +24,10 @@ use wayland_client::{
         wl_surface::WlSurface,
     },
 };
+use wayland_protocols::ext::foreign_toplevel_list::v1::client::ext_foreign_toplevel_handle_v1::ExtForeignToplevelHandleV1 as WindowHandle;
 use wayland_protocols::ext::{
     image_capture_source::v1::client::{
+        ext_foreign_toplevel_image_capture_source_manager_v1::ExtForeignToplevelImageCaptureSourceManagerV1,
         ext_image_capture_source_v1::ExtImageCaptureSourceV1,
         ext_output_image_capture_source_manager_v1::ExtOutputImageCaptureSourceManagerV1,
     },
@@ -56,6 +59,8 @@ pub enum Outcome {
 pub struct State {
     registry: RegistryState,
     pub outputs: OutputState,
+    /// The open windows, when the compositor lists them.
+    pub windows: ForeignToplevelList,
     pub shm: Shm,
     pub size: Size,
     pub formats: Vec<wl_shm::Format>,
@@ -69,10 +74,16 @@ pub struct State {
 }
 
 impl State {
-    pub fn new(registry: RegistryState, outputs: OutputState, shm: Shm) -> Self {
+    pub fn new(
+        registry: RegistryState,
+        outputs: OutputState,
+        windows: ForeignToplevelList,
+        shm: Shm,
+    ) -> Self {
         Self {
             registry,
             outputs,
+            windows,
             shm,
             size: Size::new(0, 0),
             formats: Vec::new(),
@@ -200,6 +211,7 @@ macro_rules! ignore_events {
 ignore_events!(
     ExtImageCaptureSourceV1,
     ExtOutputImageCaptureSourceManagerV1,
+    ExtForeignToplevelImageCaptureSourceManagerV1,
     ExtImageCopyCaptureManagerV1,
     // Released buffers: every capture uses a fresh one.
     WlBuffer,
@@ -218,6 +230,17 @@ impl OutputHandler for State {
     fn new_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: WlOutput) {}
     fn update_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: WlOutput) {}
     fn output_destroyed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: WlOutput) {}
+}
+
+impl ForeignToplevelListHandler for State {
+    fn foreign_toplevel_list_state(&mut self) -> &mut ForeignToplevelList {
+        &mut self.windows
+    }
+
+    // The list keeps itself up to date; nothing else needs to know.
+    fn new_toplevel(&mut self, _: &Connection, _: &QueueHandle<Self>, _: WindowHandle) {}
+    fn update_toplevel(&mut self, _: &Connection, _: &QueueHandle<Self>, _: WindowHandle) {}
+    fn toplevel_closed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: WindowHandle) {}
 }
 
 impl ShmHandler for State {

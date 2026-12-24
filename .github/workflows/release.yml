@@ -38,7 +38,7 @@ jobs:
         run: |
           name="seized-desktop-$GITHUB_REF_NAME-linux-x86_64"
           mkdir -p "dist/$name"
-          cp target/release/seized-desktop README.md LICENSE THIRD-PARTY.txt packaging/seized-desktop.desktop "dist/$name/"
+          cp target/release/seized-desktop README.md LICENSE THIRD-PARTY.txt packaging/seized-desktop.desktop packaging/seized-desktop.svg "dist/$name/"
           # The fonts are inside the binary, and their licence must travel along.
           cp assets/fonts/OFL.txt "dist/$name/IBM-Plex-Mono-OFL.txt"
           cd dist

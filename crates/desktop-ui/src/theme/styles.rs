@@ -38,7 +38,7 @@ pub fn backdrop(_: &Theme) -> container::Style {
 }
 
 pub fn panel(_: &Theme) -> container::Style {
-    container::background(faded(PANEL, 0.97)).border(hairline())
+    container::background(PANEL).border(hairline())
 }
 
 /// The recessed screen that drawings appear on.
@@ -224,6 +224,28 @@ pub fn lit_row(lit: f32) -> impl Fn(&Theme, button::Status) -> button::Style {
             text_color: INK,
             ..button::Style::default()
         }
+    }
+}
+
+/// A row whose highlight is drawn behind it: only a press shows on the row
+/// itself, as a brief warm flash.
+pub fn pressable(_: &Theme, status: button::Status) -> button::Style {
+    let pressed = matches!(status, button::Status::Pressed);
+    button::Style {
+        background: pressed.then(|| Background::Color(faded(SIGNAL, 0.14))),
+        text_color: INK,
+        ..button::Style::default()
+    }
+}
+
+/// A card that is lit by `amount`, from 0 to 1, so it can fade in and out.
+pub fn card_lit(amount: f32) -> impl Fn(&Theme) -> container::Style {
+    move |_| {
+        let amount = amount.clamp(0.0, 1.0);
+        container::background(faded(INK, 0.015 + 0.02 * amount)).border(Border {
+            color: faded(INK, 0.09 + 0.13 * amount),
+            ..hairline()
+        })
     }
 }
 

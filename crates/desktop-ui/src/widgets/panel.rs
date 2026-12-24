@@ -5,22 +5,24 @@ use iced::{
     Element,
     Length::Fill,
     Padding,
-    widget::{canvas, container, mouse_area, opaque, row, space, stack, text},
+    widget::{canvas, column, container, mouse_area, row, space, stack, text},
 };
 
 use std::time::Duration;
 
 use super::{
-    Brackets,
+    Brackets, back,
     motion::{self, Curtain, Field, Locking},
+    solid::solid,
 };
 use crate::theme::{BOLD, MUTED, SIGNAL, size, styles};
 
 /// How long a window takes to open.
-pub const OPENING: Duration = Duration::from_millis(260);
+pub const OPENING: Duration = Duration::ZERO;
 
-/// How far every panel stays from the edges of the screen, once open.
-const EDGE: f32 = 40.0;
+/// How far every panel stays from the edges of the screen, once open: not at
+/// all, so Seized Desktop covers the whole screen, the desktop's bars included.
+const EDGE: f32 = 0.0;
 
 /// Puts `content` in a panel that fills the screen up to a small edge, as all
 /// of Seized Desktop's windows do. As it opens, the brackets lock on, a line sweeps
@@ -30,6 +32,7 @@ pub fn framed<'a, Message: Clone + 'a>(
     content: impl Into<Element<'a, Message>>,
     close: Message,
 ) -> Element<'a, Message> {
+    let content = with_back(content, &close);
     let panel = stack![opening(content), canvas(Locking).width(Fill).height(Fill),];
     around(panel, EDGE, close)
 }
@@ -42,14 +45,27 @@ pub fn framed_open<'a, Message: Clone + 'a>(
     close: Message,
 ) -> Element<'a, Message> {
     let settled = motion::progress(opened, Duration::ZERO, OPENING);
+    let content = with_back(content, &close);
     let field = canvas(Field).width(Fill).height(Fill);
     let panel = stack![
-        container(stack![field, content.into()]).style(styles::panel),
+        container(stack![field, content]).style(styles::panel),
         canvas(Brackets { progress: settled })
             .width(Fill)
             .height(Fill),
     ];
     around(panel, EDGE + 30.0 * (1.0 - settled), close)
+}
+
+/// `content` under the way back to the menu, when the menu opened it.
+fn with_back<'a, Message: Clone + 'a>(
+    content: impl Into<Element<'a, Message>>,
+    close: &Message,
+) -> Element<'a, Message> {
+    if back::is_offered() {
+        column![back::bar(close.clone()), rule(), content.into()].into()
+    } else {
+        content.into()
+    }
 }
 
 /// The dimmed screen around a panel, `inset` from the edges.
@@ -58,9 +74,9 @@ fn around<'a, Message: Clone + 'a>(
     inset: f32,
     close: Message,
 ) -> Element<'a, Message> {
-    // `opaque` keeps clicks inside the panel from counting.
+    // `solid` keeps clicks inside the panel from counting.
     mouse_area(
-        container(opaque(container(panel).padding(8)))
+        container(solid(panel))
             .padding(inset)
             .width(Fill)
             .height(Fill)
@@ -99,6 +115,12 @@ pub fn header<'a, Message: 'a>() -> Element<'a, Message> {
 
 /// A key and what it does.
 pub fn hint<'a, Message: 'a>(key: &'a str, action: &'a str) -> Element<'a, Message> {
+    // In a window the menu opened, Esc goes back to the menu.
+    let action = if key == "Esc" && back::is_offered() {
+        "menu"
+    } else {
+        action
+    };
     row![
         text(key).font(BOLD).size(size::SMALL),
         text(action).size(size::SMALL).color(MUTED),

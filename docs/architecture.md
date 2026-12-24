@@ -30,11 +30,11 @@ seized-desktop ──┬── desktop-ui ───────┐
 | `crates/seized-desktop/src/disk.rs`, `scan.rs` | List folders, and measure them |
 | `crates/seized-desktop/src/convert.rs` | Makes pictures smaller or another kind |
 | `crates/desktop-core` | Pixels, geometry, the tool registry, settings |
+| `crates/desktop-core/src/mine.rs` | The user's own tools: TOML files that name a command |
 | `crates/desktop-core/src/search.rs`, `calc.rs` | What the menu finds: tools, programs and answers |
 | `crates/desktop-capture` | Reads the screen and freezes it; the only crate with Wayland capture code |
 | `crates/desktop-annotate` | Shapes, undo, redaction and the finished picture. No window, so it can be tested |
 | `crates/desktop-record` | Turns frames and sound into MP4 or GIF. No window and no Wayland |
-| `crates/desktop-research` | Searches the web, reads pages and asks the model. No window |
 | `crates/desktop-history` | Follows the clipboard and keeps the clips. No window |
 | `crates/desktop-hotkeys` | Registers hotkeys with COSMIC; the only crate that knows its shortcuts file |
 | `crates/desktop-ui` | Everything that is drawn |
@@ -48,6 +48,7 @@ seized-desktop ──┬── desktop-ui ───────┐
 | `crates/desktop-ui/src/region` | The region selector: `picker.rs` and `bar.rs` calculate, `overlay.rs` draws, `purpose.rs` lists what can be done with the selection |
 | `crates/desktop-ui/src/eyedropper` | The color picker: `state.rs` and `format.rs` calculate, `loupe.rs` draws |
 | `crates/desktop-ui/src/ruler` | The ruler: `measure.rs` finds edges, `state.rs` decides, `view.rs` draws |
+| `crates/desktop-ui/src/welcome` | The first start: what this computer has |
 | `crates/desktop-ui/src/settings` | The settings: `state.rs` decides, `view.rs` draws |
 | `crates/desktop-ui/src/pinned` | A picture that stays on top |
 | `crates/desktop-ui/src/recording` | The frame and the button around a region that is being recorded or scrolled |
@@ -55,7 +56,7 @@ seized-desktop ──┬── desktop-ui ───────┐
 | `crates/desktop-ui/src/theme` | Colours, type and widget styles |
 | `crates/desktop-ui/src/widgets` | Drawings shared between windows |
 | `assets` | Fonts, built into the binary |
-| `packaging` | The desktop entry |
+| `packaging` | The desktop entry and the icon |
 | `docs/adr` | Decisions and why they were made |
 
 ## Rules

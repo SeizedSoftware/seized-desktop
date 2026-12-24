@@ -37,15 +37,20 @@ pub struct Config {
     pub screenshot: ScreenshotConfig,
     pub recording: RecordingConfig,
     pub text: TextConfig,
-    pub research: ResearchConfig,
+    /// Earlier versions had research here. Read so those files still load,
+    /// and not used.
+    #[serde(rename = "research")]
+    pub earlier_research: Unused,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct ResearchConfig {
-    /// The file of the model. Defaults to the largest one in
-    /// `~/.local/share/seized-desktop/models`.
-    pub model: Option<PathBuf>,
+/// A part of the file that is read and left alone.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Unused;
+
+impl<'de> Deserialize<'de> for Unused {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        serde::de::IgnoredAny::deserialize(deserializer).map(|_| Self)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]

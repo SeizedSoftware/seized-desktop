@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Seized Desktop: a dark plate, red corner marks like the windows, and a prompt. -->
+  <rect x="8" y="8" width="240" height="240" rx="44" fill="#12100d"/>
+  <rect x="8.5" y="8.5" width="239" height="239" rx="43.5" fill="none" stroke="#2a2620"/>
+  <g fill="none" stroke="#ff5a5f" stroke-width="12" stroke-linecap="square">
+    <path d="M52 92V52h40"/>
+    <path d="M164 52h40v40"/>
+    <path d="M204 164v40h-40"/>
+    <path d="M92 204H52v-40"/>
+  </g>
+  <path d="M92 104l30 24-30 24" fill="none" stroke="#ff5a5f" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M132 152h36" stroke="#ece6d8" stroke-width="14" stroke-linecap="round"/>
+</svg>

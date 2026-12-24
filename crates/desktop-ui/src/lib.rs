@@ -6,6 +6,7 @@
 pub mod catalogue;
 pub mod convert;
 pub mod editor;
+pub mod emoji;
 pub mod eyedropper;
 pub mod history;
 pub mod menu;
@@ -15,7 +16,6 @@ pub mod picker;
 pub mod pinned;
 pub mod recording;
 pub mod region;
-pub mod research;
 pub mod ruler;
 pub mod send;
 pub mod settings;
@@ -24,8 +24,10 @@ mod theme;
 pub mod timer;
 pub mod toast;
 pub mod video;
+pub mod welcome;
 mod widgets;
-mod window;
+pub mod window;
+pub mod windows;
 
 /// How the user wants to keep a screenshot.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,4 +39,9 @@ pub enum Finish {
     Both,
     /// On the screen, on top of the other windows.
     Pin,
+}
+
+/// The way back to the menu, for the windows the menu opens.
+pub mod back {
+    pub use crate::widgets::back::{ask, offer, take};
 }
