@@ -8,7 +8,7 @@ use iced::{
     widget::{button, column, container, mouse_area, row, space, text, text::Wrapping, text_input},
 };
 
-use super::state::{Input, Item, Section, Settings, Switch, Value};
+use super::state::{Input, Item, Pick, Section, Settings, Switch, Value};
 use crate::{
     theme::{BOLD, FONT, INK, MUTED, PENDING, size, styles},
     widgets::{
@@ -124,6 +124,12 @@ fn setting<'a>(
             .wrapping(Wrapping::None)
             .into(),
         (Value::Switch(on), _) => switch(on),
+        (Value::Pick(words), _) => row![
+            text(words).size(size::SMALL).color(INK),
+            text("Enter").size(size::SMALL).font(BOLD).color(MUTED),
+        ]
+        .spacing(10)
+        .into(),
         (Value::Hotkey(hotkey), _) => {
             let (label, color) = match hotkey {
                 Some(hotkey) => (hotkey.to_string(), INK),
@@ -199,6 +205,14 @@ fn words(item: &Item) -> (&str, &str) {
             "Clipboard history",
             "Only in memory. Turning it off forgets it",
         ),
+        Item::Switch(Switch::Laser) => (
+            "Show it now",
+            "A bright dot follows your pointer; clicks still work",
+        ),
+        Item::Switch(Switch::LaserTrail) => ("Trail", "A short line that fades behind the dot"),
+        Item::Pick(Pick::Screens) => ("Where", "The built-in screen, or every connected one"),
+        Item::Pick(Pick::Color) => ("Colour", "Red, green, blue or yellow"),
+        Item::Pick(Pick::Size) => ("Size", "Of the dot"),
         Item::Language(code) => (language(code), "Recognized when you copy text"),
         Item::Hotkey(target) => (target.name(), target.command()),
     }

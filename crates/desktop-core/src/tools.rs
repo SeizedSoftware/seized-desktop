@@ -21,6 +21,7 @@ pub enum ToolId {
     Timer,
     Snippets,
     Emoji,
+    Laser,
     CaptureScroll,
     Ruler,
     EditVideo,
@@ -72,7 +73,7 @@ impl Module {
             Self::Video => "Record part of the screen, then cut and export it",
             Self::Files => "Convert pictures, send them to a phone, free up space",
             Self::Write => "Notes, snippets, the clipboard and timers",
-            Self::Assist => "The system, and settings",
+            Self::Assist => "Presenting, the system, and settings",
         }
     }
 
@@ -359,6 +360,23 @@ pub const ALL: &[Tool] = &[
         summary: "Type 10m tea or 14:30 call. The window closes, and a message rings when it is time.",
         command: "seized-desktop timer",
         keywords: &["alarm", "countdown", "remind", "reminder", "clock", "time"],
+        status: Status::Ready,
+    },
+    Tool {
+        id: ToolId::Laser,
+        module: Module::Assist,
+        name: "Laser pointer",
+        summary: "A bright dot follows your pointer over everything, for presenting. Clicks still work. Again to turn it off.",
+        command: "seized-desktop laser",
+        keywords: &[
+            "present",
+            "presentation",
+            "pointer",
+            "highlight",
+            "cursor",
+            "spotlight",
+            "demo",
+        ],
         status: Status::Ready,
     },
     Tool {

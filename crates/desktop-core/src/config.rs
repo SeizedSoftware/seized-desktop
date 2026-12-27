@@ -37,6 +37,7 @@ pub struct Config {
     pub screenshot: ScreenshotConfig,
     pub recording: RecordingConfig,
     pub text: TextConfig,
+    pub laser: LaserConfig,
     /// Earlier versions had research here. Read so those files still load,
     /// and not used.
     #[serde(rename = "research")]
@@ -67,6 +68,97 @@ pub struct ScreenshotConfig {
     pub edit: bool,
     /// The background that was last put around a screenshot.
     pub background: Option<String>,
+}
+
+/// The laser pointer: a bright dot that follows the pointer, for presenting.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct LaserConfig {
+    pub screens: LaserScreens,
+    pub color: LaserColor,
+    /// The width of the dot, in logical pixels.
+    pub size: u32,
+    /// A short fading line behind the dot.
+    pub trail: bool,
+}
+
+impl Default for LaserConfig {
+    fn default() -> Self {
+        Self {
+            screens: LaserScreens::Main,
+            color: LaserColor::Red,
+            size: 16,
+            trail: true,
+        }
+    }
+}
+
+/// Where the laser pointer shows.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LaserScreens {
+    /// The built-in screen of a laptop, else the first monitor.
+    #[default]
+    Main,
+    All,
+}
+
+impl LaserScreens {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Main => "main",
+            Self::All => "all",
+        }
+    }
+
+    pub fn next(self) -> Self {
+        match self {
+            Self::Main => Self::All,
+            Self::All => Self::Main,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LaserColor {
+    #[default]
+    Red,
+    Green,
+    Blue,
+    Yellow,
+}
+
+impl LaserColor {
+    pub const ALL: [Self; 4] = [Self::Red, Self::Green, Self::Blue, Self::Yellow];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Red => "red",
+            Self::Green => "green",
+            Self::Blue => "blue",
+            Self::Yellow => "yellow",
+        }
+    }
+
+    /// As 8-bit red, green and blue.
+    pub fn rgb(self) -> [u8; 3] {
+        match self {
+            Self::Red => [255, 45, 45],
+            Self::Green => [40, 230, 90],
+            Self::Blue => [50, 150, 255],
+            Self::Yellow => [255, 215, 0],
+        }
+    }
+
+    pub fn next(self) -> Self {
+        match self {
+            Self::Red => Self::Green,
+            Self::Green => Self::Blue,
+            Self::Blue => Self::Yellow,
+            Self::Yellow => Self::Red,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
@@ -208,6 +300,7 @@ impl Config {
         };
         let (shot, old_shot) = (&self.screenshot, &before.screenshot);
         let (record, old_record) = (&self.recording, &before.recording);
+        let (laser, old_laser) = (&self.laser, &before.laser);
         for (is_changed, place, value) in [
             (
                 shot.directory != old_shot.directory,
@@ -253,6 +346,26 @@ impl Config {
                 record.countdown != old_record.countdown,
                 &["recording", "countdown"],
                 Some(i64::from(record.countdown).into()),
+            ),
+            (
+                laser.screens != old_laser.screens,
+                &["laser", "screens"],
+                Some(laser.screens.name().into()),
+            ),
+            (
+                laser.color != old_laser.color,
+                &["laser", "color"],
+                Some(laser.color.name().into()),
+            ),
+            (
+                laser.size != old_laser.size,
+                &["laser", "size"],
+                Some(i64::from(laser.size).into()),
+            ),
+            (
+                laser.trail != old_laser.trail,
+                &["laser", "trail"],
+                Some(laser.trail.into()),
             ),
             (
                 self.text.languages != before.text.languages,
@@ -415,5 +528,20 @@ mod tests {
         let home = folder_from("~/x").unwrap().unwrap();
         assert!(home.is_absolute());
         assert_eq!(short(&home), "~/x");
+    }
+
+    #[test]
+    fn the_laser_settings_are_saved_and_read_back() {
+        let folder = std::env::temp_dir().join(format!("laser-config-{}", std::process::id()));
+        let path = folder.join("config.toml");
+        let mut config = Config::default();
+        config.laser.screens = LaserScreens::All;
+        config.laser.color = LaserColor::Blue;
+        config.laser.size = 24;
+        config.laser.trail = false;
+        assert!(config.save_to(&path).is_ok());
+        let read = Config::load_from(&path).ok();
+        let _ = fs::remove_dir_all(&folder);
+        assert_eq!(read.map(|read| read.laser), Some(config.laser));
     }
 }

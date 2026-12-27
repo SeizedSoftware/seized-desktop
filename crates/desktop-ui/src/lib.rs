@@ -9,6 +9,7 @@ pub mod editor;
 pub mod emoji;
 pub mod eyedropper;
 pub mod history;
+pub mod laser;
 pub mod menu;
 pub mod monitor;
 pub mod notes;

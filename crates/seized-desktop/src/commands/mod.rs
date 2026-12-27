@@ -8,6 +8,7 @@ mod delivery;
 mod edit;
 mod emoji;
 mod hotkey;
+mod laser;
 mod menu;
 mod mine;
 mod monitor;
@@ -83,6 +84,7 @@ pub fn run(cli: Cli) -> Result<(), Error> {
         Command::Note => note::run(NoteKind::Note, overlay),
         Command::Snippet => note::run(NoteKind::Snippet, overlay),
         Command::Emoji => emoji::run(overlay),
+        Command::Laser { switch } => laser::run(switch),
         Command::Settings => settings::run(),
         Command::Catalogue => catalogue::run(overlay),
         Command::Ruler(args) => ruler::run(&args, overlay),

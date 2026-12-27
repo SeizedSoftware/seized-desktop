@@ -2,6 +2,7 @@
 
 mod freeze;
 mod pixels;
+pub mod pointer;
 mod state;
 mod stream;
 

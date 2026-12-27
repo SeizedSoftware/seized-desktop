@@ -95,7 +95,7 @@ mod tests {
     fn programs_only_show_when_asked_for() {
         assert_eq!(names("").len(), tools::ALL.len());
         assert_eq!(names("fire"), ["Firefox"]);
-        assert_eq!(names("inter"), ["Firefox"]);
+        assert_eq!(names("intern"), ["Firefox"]);
         assert_eq!(
             names("editor"),
             ["Video editor", "Editor Pro", "Text Editor"]

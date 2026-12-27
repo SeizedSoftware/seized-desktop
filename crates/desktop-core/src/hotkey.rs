@@ -267,6 +267,7 @@ mod tests {
                 "emoji",
                 "clipboard",
                 "timer",
+                "laser",
                 "monitor",
                 "settings",
             ]

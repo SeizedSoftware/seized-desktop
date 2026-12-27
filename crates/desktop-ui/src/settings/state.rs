@@ -3,8 +3,8 @@
 use std::path::Path;
 
 use desktop_core::{
-    Config, Hotkey, Target,
-    config::{folder_from, short},
+    Config, Hotkey, Target, ToolId,
+    config::{LaserScreens, folder_from, short},
     hotkey::HotkeyStore,
     settings::SettingsStore,
 };
@@ -20,14 +20,16 @@ pub enum Section {
     Screenshots,
     Recordings,
     Text,
+    Laser,
     Hotkeys,
 }
 
 impl Section {
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::Screenshots,
         Self::Recordings,
         Self::Text,
+        Self::Laser,
         Self::Hotkeys,
     ];
 
@@ -36,6 +38,7 @@ impl Section {
             Self::Screenshots => "Screenshots",
             Self::Recordings => "Recordings",
             Self::Text => "Text and clipboard",
+            Self::Laser => "Laser pointer",
             Self::Hotkeys => "Hotkeys",
         }
     }
@@ -50,10 +53,22 @@ pub enum Switch {
     Microphone,
     Countdown,
     Clipboard,
+    /// The laser pointer shows now.
+    Laser,
+    LaserTrail,
+}
+
+/// A laser setting with a few values to go through.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pick {
+    Screens,
+    Color,
+    Size,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Item {
+    Pick(Pick),
     ScreenshotFolder,
     RecordingFolder,
     Switch(Switch),
@@ -66,6 +81,8 @@ pub enum Item {
 pub enum Value {
     Switch(bool),
     Folder(String),
+    /// The value of a [`Pick`], as words.
+    Pick(String),
     Hotkey(Option<Hotkey>),
 }
 
@@ -172,6 +189,29 @@ impl Settings {
             }
             Item::Switch(Switch::Countdown) => Value::Switch(self.config.recording.countdown > 0),
             Item::Switch(Switch::Clipboard) => Value::Switch(self.store.keeps_clipboard()),
+            Item::Switch(Switch::Laser) => Value::Switch(self.store.shows_laser()),
+            Item::Switch(Switch::LaserTrail) => Value::Switch(self.config.laser.trail),
+            Item::Pick(Pick::Screens) => Value::Pick(
+                match self.config.laser.screens {
+                    LaserScreens::Main => "Main screen",
+                    LaserScreens::All => "Every screen",
+                }
+                .to_owned(),
+            ),
+            Item::Pick(Pick::Color) => {
+                let name = self.config.laser.color.name();
+                let mut letters = name.chars();
+                let first = letters.next().map(|letter| letter.to_ascii_uppercase());
+                Value::Pick(first.into_iter().chain(letters).collect())
+            }
+            Item::Pick(Pick::Size) => Value::Pick(
+                match self.config.laser.size {
+                    0..=12 => "Small",
+                    13..=20 => "Medium",
+                    _ => "Large",
+                }
+                .to_owned(),
+            ),
             Item::Language(language) => {
                 let chosen = &self.config.text.languages;
                 Value::Switch(chosen.is_empty() || chosen.contains(language))
@@ -209,6 +249,14 @@ impl Settings {
                     .chain(languages)
                     .collect()
             }
+            Section::Laser => vec![
+                Item::Switch(Switch::Laser),
+                Item::Pick(Pick::Screens),
+                Item::Pick(Pick::Color),
+                Item::Pick(Pick::Size),
+                Item::Switch(Switch::LaserTrail),
+                Item::Hotkey(Target::Tool(ToolId::Laser)),
+            ],
             Section::Hotkeys => Target::all().map(Item::Hotkey).collect(),
         };
     }
@@ -245,6 +293,21 @@ impl Settings {
                 let keep = !self.store.keeps_clipboard();
                 self.problem = self.store.keep_clipboard(keep).err();
                 return Effect::None;
+            }
+            Item::Switch(Switch::Laser) => {
+                let show = !self.store.shows_laser();
+                self.problem = self.store.show_laser(show).err();
+                return Effect::None;
+            }
+            Item::Switch(Switch::LaserTrail) => config.laser.trail ^= true,
+            Item::Pick(Pick::Screens) => config.laser.screens = config.laser.screens.next(),
+            Item::Pick(Pick::Color) => config.laser.color = config.laser.color.next(),
+            Item::Pick(Pick::Size) => {
+                config.laser.size = match config.laser.size {
+                    0..=12 => 16,
+                    13..=20 => 24,
+                    _ => 10,
+                };
             }
             Item::Switch(Switch::Edit) => config.screenshot.edit ^= true,
             Item::Switch(Switch::Save) => config.screenshot.save ^= true,
@@ -471,6 +534,28 @@ mod tests {
         window.update(Input::Open(Section::Text));
         press(&mut window, Named::Space);
         assert!(memory.keeps_clipboard());
+    }
+
+    #[test]
+    fn the_laser_goes_to_every_screen_in_another_colour() {
+        let (mut window, memory) = window();
+        window.update(Input::Open(Section::Laser));
+        press(&mut window, Named::ArrowDown);
+        assert_eq!(
+            window.value(&Item::Pick(Pick::Screens)),
+            Value::Pick("Main screen".into())
+        );
+        press(&mut window, Named::Enter);
+        press(&mut window, Named::ArrowDown);
+        press(&mut window, Named::Enter);
+        let laser = memory.config().laser;
+        assert_eq!(laser.screens, LaserScreens::All);
+        assert_eq!(laser.color, desktop_core::config::LaserColor::Green);
+        // The test store cannot start it, and says so.
+        press(&mut window, Named::ArrowUp);
+        press(&mut window, Named::ArrowUp);
+        press(&mut window, Named::Enter);
+        assert!(window.problem.is_some());
     }
 
     #[test]

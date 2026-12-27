@@ -140,5 +140,7 @@ pub enum Error {
     #[error("{0}")]
     Said(String),
     #[error(transparent)]
+    Laser(#[from] desktop_ui::laser::LaserError),
+    #[error(transparent)]
     Welcome(#[from] desktop_ui::welcome::WelcomeError),
 }

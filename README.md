@@ -34,6 +34,7 @@ Early. What works today:
 | Text snippets | `seized-desktop snippet` | Works |
 | Emoji and symbols | `seized-desktop emoji` | Works |
 | Timer | `seized-desktop timer` | Works |
+| Laser pointer | `seized-desktop laser` | Works |
 | Settings | `seized-desktop settings` | Works |
 
 ### Works on

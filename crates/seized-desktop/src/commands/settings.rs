@@ -40,4 +40,12 @@ impl SettingsStore for File {
         };
         result.map_err(|error| error.to_string())
     }
+
+    fn shows_laser(&self) -> bool {
+        super::laser::is_on()
+    }
+
+    fn show_laser(&mut self, show: bool) -> Result<(), String> {
+        super::laser::switch(show)
+    }
 }

@@ -7,8 +7,8 @@ use desktop_ui::{
 };
 
 use super::{
-    catalogue, clipboard, color, convert, edit, emoji, hotkey, mine, monitor, note, qr, record,
-    ruler, scroll, send, settings, shot, space, text, timer, video, welcome,
+    catalogue, clipboard, color, convert, edit, emoji, hotkey, laser, mine, monitor, note, qr,
+    record, ruler, scroll, send, settings, shot, space, text, timer, video, welcome,
 };
 
 /// How the menu tells a tool of the user's from a program.
@@ -111,6 +111,11 @@ fn start(tool: ToolId, overlay: Option<Lock>) -> Result<(), Error> {
         ToolId::QuickNotes => note::run(NoteKind::Note, overlay),
         ToolId::Snippets => note::run(NoteKind::Snippet, overlay),
         ToolId::Emoji => emoji::run(overlay),
+        // Other overlays may open while the laser shows.
+        ToolId::Laser => {
+            drop(overlay);
+            laser::run(None)
+        }
         ToolId::ClipboardHistory => clipboard::open(),
         ToolId::RecordRegion => record::run(RecordArgs::default(), overlay),
         ToolId::EditPicture => edit::run(None, overlay),
