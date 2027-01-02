@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use desktop_core::{
     Hotkey, Module, ShellConfig, Target, Tool, ToolId,
     desktop::Monitor,
-    search::{self, App, Entry},
+    search::{self, App, Entry, Open},
     shell::{Accent, Density},
 };
 use iced::keyboard::{self, key::Named};
@@ -195,6 +195,7 @@ pub struct Menu {
     pub over_pins: bool,
     /// How the home was before each change.
     undo: Vec<ShellConfig>,
+    windows: Vec<Open>,
     apps: Vec<App>,
     list: Choice,
     pub recording: Option<Recording>,
@@ -210,6 +211,7 @@ impl Menu {
         config: ShellConfig,
         monitors: Vec<Monitor>,
         hotkeys: Vec<(Target, Hotkey)>,
+        windows: Vec<Open>,
         apps: Vec<App>,
     ) -> Self {
         let now = Instant::now();
@@ -223,6 +225,7 @@ impl Menu {
             grabbed: None,
             over_pins: false,
             undo: Vec::new(),
+            windows,
             apps,
             list: Choice::default(),
             recording: None,
@@ -247,7 +250,7 @@ impl Menu {
                     self.lay_out();
                     self.select(self.start(1));
                 } else {
-                    self.results = search::find(&self.query, &self.apps);
+                    self.results = search::find(&self.query, &self.windows, &self.apps);
                     self.select(0);
                 }
             }
@@ -281,6 +284,7 @@ impl Menu {
             Input::StartSelected => {
                 let picked = match self.current() {
                     Some(Entry::Tool(tool)) if tool.is_ready() => Picked::Tool(tool.id),
+                    Some(Entry::Window(window)) => Picked::Window(window.id),
                     Some(Entry::App(app)) => Picked::App(app.id.clone()),
                     Some(Entry::Answer(answer)) => Picked::Answer(answer.clone()),
                     _ => return Effect::None,
@@ -726,7 +730,17 @@ mod tests {
     use super::*;
 
     fn menu() -> Menu {
-        Menu::new(ShellConfig::default(), Vec::new(), Vec::new(), Vec::new())
+        Menu::new(
+            ShellConfig::default(),
+            Vec::new(),
+            Vec::new(),
+            vec![Open {
+                id: 7,
+                title: "Trains to Ghent".into(),
+                app: "Firefox".into(),
+            }],
+            Vec::new(),
+        )
     }
 
     #[test]
@@ -796,6 +810,11 @@ mod tests {
         assert_eq!(
             menu.update(Input::StartSelected),
             Effect::Pick(Picked::Tool(ToolId::CaptureRegion))
+        );
+        menu.update(Input::Search("ghent".into()));
+        assert_eq!(
+            menu.update(Input::StartSelected),
+            Effect::Pick(Picked::Window(7))
         );
         menu.update(Input::Search("6*7".into()));
         let answer = Picked::Answer("42".into());

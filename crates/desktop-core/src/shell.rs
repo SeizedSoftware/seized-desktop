@@ -66,8 +66,6 @@ pub struct Desktop {
     pub tiles: Option<bool>,
     /// Gives COSMIC the accent of [`Look`].
     pub accent: bool,
-    /// The Super key opens the home instead of COSMIC's launcher.
-    pub super_key: bool,
     /// Locking shows our lock screen instead of COSMIC's.
     pub lock: bool,
 }
@@ -407,7 +405,7 @@ impl Bar {
 
 /// How the home is arranged. Tools are named by their command, as in
 /// `shot region`.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Home {
     /// Large at the top.
@@ -419,6 +417,21 @@ pub struct Home {
     pub sections: Vec<Module>,
     /// Tools in the user's order. Those that are missing keep their own.
     pub tools: Vec<String>,
+    /// The Super key opens the home instead of COSMIC's launcher, for as long
+    /// as the shell is on.
+    pub super_key: bool,
+}
+
+impl Default for Home {
+    fn default() -> Self {
+        Self {
+            pinned: Vec::new(),
+            hidden: Vec::new(),
+            sections: Vec::new(),
+            tools: Vec::new(),
+            super_key: true,
+        }
+    }
 }
 
 impl Home {

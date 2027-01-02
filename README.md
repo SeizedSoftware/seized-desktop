@@ -347,7 +347,8 @@ themselves.
   notifications. Right-click a window to close, move or pin it. Click the sound or the network for the volume, Wi-Fi, the
   brightness and the power buttons.
 - **The home** is the menu, already open behind everything. Ctrl+E arranges it: pin up to four tools at the top, move tools
-  and sections, and hide what you do not use. Search still finds what is hidden.
+  and sections, and hide what you do not use. Search still finds what is hidden, and your open windows too. The Super key
+  opens it while our bar is on. "Super opens the home" on the page below gives that key back to COSMIC's launcher.
 - **Notifications** show in the corner and wait in the list behind the bell. Quiet shows only urgent ones.
 
 ### Arranging it
@@ -355,8 +356,8 @@ themselves.
 ![The page to arrange your desktop, with a preview](docs/images/desktop.png)
 
 `seized-desktop desktop` opens the page for the look, the bar, the widgets and whole setups. Everything you change works at
-once, and Ctrl+Z takes it back. The wallpaper, the theme, the accent, tiling, the Super key and the lock screen are settings of
-COSMIC itself. Seized Desktop keeps what you had, and "Put back" on the last tab brings all of it back.
+once, and Ctrl+Z takes it back. The wallpaper, the theme, the accent, tiling and the lock screen are settings of COSMIC
+itself. Seized Desktop keeps what you had, and "Put back" on the last tab brings all of it back.
 
 A setup is the whole arrangement under a name, such as "Work". `seized-desktop setup use Work` switches to it, so a hotkey or
 your own script can do it too. Everything is in `~/.config/seized-desktop/shell.toml`.

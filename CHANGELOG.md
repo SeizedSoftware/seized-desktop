@@ -8,6 +8,8 @@ What changed in each version. Versions before 0.21.0 were not public.
   widgets. COSMIC's come back when you turn it off, or when ours fails.
 - Your desktop: one page to arrange the bar, the wallpaper, the theme, the accent and the widgets, with a preview and undo.
   Keep an arrangement as a setup and switch between them.
+- The Super key opens the home while the bar is on, and its search finds your open windows. COSMIC's launcher can keep the
+  key.
 - Arrange the home: pin, move and hide tools with Ctrl+E.
 - Sync notes, snippets, your own tools and setups through a folder of your choice.
 - A lock screen, `seized-desktop lock`, and "Seized Desktop" as a choice on the login screen.

@@ -273,7 +273,7 @@ impl Page {
             Row::Accent => among(Accent::ALL, &look.accent),
             Row::CosmicAccent => switch(desktop.accent),
             Row::Tiles => among(TILES, &desktop.tiles),
-            Row::SuperKey => switch(desktop.super_key),
+            Row::SuperKey => switch(self.config().home.super_key),
             Row::Lock => switch(desktop.lock),
             Row::Motion => switch(look.motion),
             Row::Density => among(DENSITIES, &look.density),
@@ -434,6 +434,7 @@ impl Page {
             .and_then(|at| self.facts.wallpapers.get(at).cloned());
         self.change(|config| {
             let (look, bar, desktop) = (&mut config.look, &mut config.bar, &mut config.desktop);
+            let home = &mut config.home;
             match row {
                 Row::Wallpaper => desktop.wallpaper = wallpaper,
                 Row::Rotate => pick(&mut desktop.rotate, ROTATE, choice),
@@ -441,7 +442,7 @@ impl Page {
                 Row::Accent => pick(&mut look.accent, Accent::ALL, choice),
                 Row::CosmicAccent => desktop.accent = on,
                 Row::Tiles => pick(&mut desktop.tiles, TILES, choice),
-                Row::SuperKey => desktop.super_key = on,
+                Row::SuperKey => home.super_key = on,
                 Row::Lock => desktop.lock = on,
                 Row::Motion => look.motion = on,
                 Row::Density => pick(&mut look.density, DENSITIES, choice),

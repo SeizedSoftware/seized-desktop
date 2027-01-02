@@ -5,7 +5,7 @@ mod arrange;
 
 use desktop_core::{
     Module, Target, Tool,
-    search::{App, Entry},
+    search::{App, Entry, Open},
     shell::{Density, Home},
 };
 use iced::{
@@ -93,7 +93,7 @@ fn top(menu: &Menu) -> Element<'_, Input> {
             .into(),
         None => row![
             text(">").font(BOLD).size(size::PROMPT).color(signal()),
-            text_input("Search tools and programs, or type a sum", &menu.query)
+            text_input("Search tools, programs and windows", &menu.query)
                 .id(PROMPT)
                 .on_input(Input::Search)
                 .on_submit(Input::StartSelected)
@@ -570,6 +570,11 @@ fn result<'a>(menu: &'a Menu, place: usize, entry: &'a Entry, row: usize) -> Ele
     let lit = menu.motion.lit_result(row);
     let (name, kind, state) = match entry {
         Entry::Tool(tool) => (tool.name, tool.module.label(), availability(tool)),
+        Entry::Window(window) => (
+            window.title.as_str(),
+            window.app.as_str(),
+            text("Open now").size(size::SMALL).color(signal()).into(),
+        ),
         Entry::App(app) => (app.name.as_str(), "Program", space().into()),
         Entry::Answer(answer) => (answer.as_str(), "Answer", space().into()),
     };
@@ -651,6 +656,7 @@ fn details(menu: &Menu) -> Element<'_, Input> {
 fn entry_details<'a>(menu: &'a Menu, entry: Option<&'a Entry>) -> Element<'a, Input> {
     match entry {
         Some(Entry::Tool(tool)) => tool_details(menu, tool),
+        Some(Entry::Window(window)) => window_details(window),
         Some(Entry::App(app)) => app_details(app),
         Some(Entry::Answer(answer)) => answer_details(answer),
         None => space().into(),
@@ -749,18 +755,19 @@ fn app_details(app: &App) -> Element<'_, Input> {
     } else {
         &app.comment
     };
-    let initial = app.name.chars().next().unwrap_or(' ').to_uppercase();
-    pick(
-        container(
-            text(initial.to_string())
-                .font(BOLD)
-                .size(160)
-                .color(signal()),
-        ),
-        &app.name,
-        comment,
-        "Open",
-    )
+    pick(initial(&app.name), app.name.clone(), comment, "Open")
+}
+
+fn window_details(window: &Open) -> Element<'_, Input> {
+    // A title can be a whole sentence, and the button below it has to stay.
+    let title = fit(&window.title, 520.0, 34.0, 2);
+    pick(initial(&window.app), title, &window.app, "Go to it")
+}
+
+fn initial<'a>(name: &str) -> container::Container<'a, Input> {
+    let initial = name.chars().next().unwrap_or(' ').to_uppercase();
+    let letter = text(initial.to_string()).font(BOLD).size(160);
+    container(letter.color(signal()))
 }
 
 fn answer_details(answer: &str) -> Element<'_, Input> {
@@ -769,7 +776,7 @@ fn answer_details(answer: &str) -> Element<'_, Input> {
     let large = text(answer).font(BOLD).size(size).color(signal());
     pick(
         container(large),
-        "Answer",
+        "Answer".to_owned(),
         "It also knows units, such as 12 km in miles.",
         "Copy",
     )
@@ -778,7 +785,7 @@ fn answer_details(answer: &str) -> Element<'_, Input> {
 /// The details of something other than a tool.
 fn pick<'a>(
     drawing: container::Container<'a, Input>,
-    name: &'a str,
+    name: String,
     about: &'a str,
     action: &'a str,
 ) -> Element<'a, Input> {
@@ -806,6 +813,7 @@ fn pick<'a>(
 fn footer(menu: &Menu) -> Element<'_, Input> {
     let (name, kind) = match menu.current() {
         Some(Entry::Tool(tool)) => (tool.name, tool.module.label()),
+        Some(Entry::Window(window)) => (window.title.as_str(), window.app.as_str()),
         Some(Entry::App(app)) => (app.name.as_str(), "Program"),
         Some(Entry::Answer(answer)) => (answer.as_str(), "Answer"),
         None => ("Nothing found", ""),
@@ -815,7 +823,8 @@ fn footer(menu: &Menu) -> Element<'_, Input> {
             .width(Fixed(3.0))
             .height(Fixed(14.0))
             .style(styles::marker(true)),
-        text(name)
+        // The title of a window may be long, and the keys need their place.
+        text(fit(name, 420.0, size::SMALL, 1))
             .size(size::SMALL)
             .color(INK)
             .wrapping(Wrapping::None),

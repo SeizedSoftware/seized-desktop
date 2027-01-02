@@ -120,6 +120,18 @@ pub fn wear(config: &ShellConfig) -> Result<(), Error> {
 
 /// Makes COSMIC match the setup.
 pub fn follow(config: &ShellConfig) -> Result<(), Error> {
+    change(config, cosmic::wear)
+}
+
+/// Makes only COSMIC's shortcuts match the setup.
+pub fn follow_shortcuts(config: &ShellConfig) -> Result<(), Error> {
+    change(config, cosmic::shortcuts)
+}
+
+fn change(
+    config: &ShellConfig,
+    how: fn(&Cosmic, &ShellConfig, &Commands) -> Result<(), cosmic::WearError>,
+) -> Result<(), Error> {
     let Some(cosmic) = Cosmic::open().filter(Cosmic::is_here) else {
         return Ok(());
     };
@@ -132,7 +144,7 @@ pub fn follow(config: &ShellConfig) -> Result<(), Error> {
         menu: command("menu"),
         lock: command(crate::lock::LOCK_COMMAND),
     };
-    Ok(cosmic::wear(&cosmic, config, &commands)?)
+    Ok(how(&cosmic, config, &commands)?)
 }
 
 fn wait_for_turn() -> Result<Lock, Error> {

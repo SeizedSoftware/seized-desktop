@@ -17,7 +17,8 @@ use std::{
 };
 
 use desktop_core::{
-    ShellConfig, ToolId, desktop::Monitor, hotkey::HotkeyStore, search::App, shell::Look,
+    ShellConfig, ToolId, desk::WindowAction, desktop::Monitor, hotkey::HotkeyStore, search::App,
+    shell::Look,
 };
 use iced::{
     Element, Subscription, Task, event,
@@ -245,6 +246,7 @@ impl Windows {
                     self.shell.config.clone(),
                     monitors,
                     hotkeys,
+                    self.shell.open_windows(),
                     apps,
                     start_at,
                 ));
@@ -294,9 +296,12 @@ impl Windows {
                 let gone = self.fit_screens();
                 // For the tool, which would not start otherwise.
                 self.host.free_screen();
-                self.host.act(Order::Start {
-                    picked,
-                    from_menu: true,
+                self.host.act(match picked {
+                    Picked::Window(id) => Order::Window(id, WindowAction::Activate),
+                    picked => Order::Start {
+                        picked,
+                        from_menu: true,
+                    },
                 });
                 return gone;
             }

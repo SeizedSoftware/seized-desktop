@@ -378,7 +378,7 @@ fn words(row: &Row) -> (String, &'static str) {
         Row::Accent => ("Accent", "What is selected or live"),
         Row::CosmicAccent => ("Accent in COSMIC too", "For the theme that is in use"),
         Row::Tiles => ("Windows", "On every workspace"),
-        Row::SuperKey => ("Super opens the home", "Instead of COSMIC's launcher"),
+        Row::SuperKey => ("Super opens the home", "While our bar is on"),
         Row::Lock => ("Our lock screen", "When you lock the screen yourself"),
         Row::Motion => ("Movement", "Off shows everything at once"),
         Row::Density => ("Density", "How much room the home takes"),
@@ -394,7 +394,7 @@ fn words(row: &Row) -> (String, &'static str) {
         Row::Setup(name) => return (name.clone(), ""),
         Row::PutBack => (
             "COSMIC as it was",
-            "Theme, accent, wallpaper, tiling and Super",
+            "Theme, accent, wallpaper, tiling and lock",
         ),
     };
     (name.to_owned(), about)

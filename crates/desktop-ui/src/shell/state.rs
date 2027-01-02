@@ -12,6 +12,7 @@ use desktop_core::{
         self, AccessPoint, Clock, DEFAULT_ACTION, Desk, Gone, Leave, Network, Notice, Program,
         TrayEntry, TrayItem, Urgency, Vitals, Window, WindowAction,
     },
+    search::Open,
     shell::{Corner, Edge, Part, Screens, WidgetKind},
     timer::Timer,
 };
@@ -705,6 +706,21 @@ impl Shell {
 
     pub fn program(&self, app: &str) -> Option<&Program> {
         desk::program(&self.programs, app)
+    }
+
+    /// As the menu lists them.
+    pub fn open_windows(&self) -> Vec<Open> {
+        let windows = self.desk.windows.iter();
+        windows
+            .map(|window| {
+                let program = self.program(&window.app);
+                let app = program.map_or(&window.app, |program| &program.name).clone();
+                let has_title = !window.title.trim().is_empty();
+                let title = if has_title { &window.title } else { &app }.clone();
+                let id = window.id;
+                Open { id, title, app }
+            })
+            .collect()
     }
 
     pub fn program_by_id(&self, id: &str) -> Option<&Program> {

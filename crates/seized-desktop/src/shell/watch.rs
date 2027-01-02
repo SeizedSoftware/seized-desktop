@@ -11,6 +11,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use desktop_core::ShellConfig;
 use desktop_shell::cosmic::{Cosmic, PANELS};
 use rustix::process::{Pid, Signal, kill_process};
 use signal_hook::{
@@ -21,6 +22,7 @@ use signal_hook::{
 use super::SHELL;
 use crate::{
     autostart,
+    commands::desktop,
     control::{self, Listener},
     error::Error,
     helper, meters,
@@ -209,13 +211,20 @@ pub fn panel(shown: bool) -> Result<(), Error> {
         if was_away {
             notices_back();
         }
-        autostart::PANEL.disable().map_err(Error::Autostart)
+        autostart::PANEL.disable().map_err(Error::Autostart)?;
     } else {
         autostart::PANEL
             .enable(PANEL_COMMAND)
             .map_err(Error::Autostart)?;
-        cosmic.set(PANELS, "[]").map_err(Error::Cosmic)
+        cosmic.set(PANELS, "[]").map_err(Error::Cosmic)?;
     }
+    // Last, as the launcher belongs to whichever bar is there now. A bar with
+    // the wrong launcher is better than none, so this does not fail the rest.
+    let config = ShellConfig::load().unwrap_or_default();
+    if let Err(problem) = desktop::follow_shortcuts(&config) {
+        eprintln!("seized-desktop: {problem}");
+    }
+    Ok(())
 }
 
 /// COSMIC's own notices do not come back by themselves after ours took their

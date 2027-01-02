@@ -309,6 +309,8 @@ fn start(picked: Picked, from_menu: bool) -> Result<(), Error> {
             Some(slug) => own(&["tool", slug]).map_err(Error::OpenApp),
             None => apps::start(&apps::installed(), &id).map_err(Error::OpenApp),
         },
+        // Comes as an order for the window itself.
+        Picked::Window(_) => Ok(()),
         Picked::Answer(answer) => {
             clipboard::copy_text(&answer)?;
             own(&["say", &format!("Copied {answer}")]).map_err(Error::OpenApp)

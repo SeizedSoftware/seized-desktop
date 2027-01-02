@@ -108,7 +108,8 @@ fn once(overlay: Option<Lock>, start_at: Option<ToolId>) -> Result<Option<ToolId
             toast::say(Notice::new(format!("Copied {answer}"), ""))?;
             return Ok(None);
         }
-        None => return Ok(None),
+        // This menu has no windows to pick: only the shell follows them.
+        Some(Picked::Window(_)) | None => return Ok(None),
     };
     back::offer(true);
     start(tool, overlay)?;

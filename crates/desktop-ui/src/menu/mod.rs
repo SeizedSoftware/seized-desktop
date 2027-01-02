@@ -6,7 +6,10 @@ mod view;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use desktop_core::{
-    ShellConfig, Target, ToolId, desktop::Monitor, hotkey::HotkeyStore, search::App,
+    ShellConfig, Target, ToolId,
+    desktop::Monitor,
+    hotkey::HotkeyStore,
+    search::{App, Open},
 };
 use iced::{
     Element, Subscription, Task, event, time,
@@ -26,6 +29,8 @@ pub struct MenuError(#[from] iced_layershell::Error);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Picked {
     Tool(ToolId),
+    /// An open window, by its id.
+    Window(u64),
     /// By its id.
     App(String),
     /// The answer to a sum, to copy.
@@ -55,11 +60,12 @@ impl Session {
         config: ShellConfig,
         monitors: Vec<Monitor>,
         hotkeys: Box<dyn HotkeyStore>,
+        windows: Vec<Open>,
         apps: Vec<App>,
         start_at: Option<ToolId>,
     ) -> Self {
         let assigned = Target::all().filter_map(|target| Some((target, hotkeys.get(target)?)));
-        let mut menu = Menu::new(config, monitors, assigned.collect(), apps);
+        let mut menu = Menu::new(config, monitors, assigned.collect(), windows, apps);
         if let Some(tool) = start_at {
             menu.start_at(tool);
         }
@@ -122,7 +128,8 @@ pub fn open(
 ) -> Result<Option<Picked>, MenuError> {
     let choice = Arc::new(Mutex::new(None));
     let chosen = Arc::clone(&choice);
-    let session = Session::new(config, monitors, hotkeys, apps, start_at);
+    // Only the shell follows the windows.
+    let session = Session::new(config, monitors, hotkeys, Vec::new(), apps, start_at);
     // The window code calls this once, but cannot promise it.
     let session = Mutex::new(Some(session));
     application(
