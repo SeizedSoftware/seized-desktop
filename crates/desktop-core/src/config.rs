@@ -10,6 +10,8 @@ use directories::{BaseDirs, ProjectDirs, UserDirs};
 use serde::Deserialize;
 use toml_edit::{DocumentMut, Item, Table, TableLike, Value};
 
+use crate::files::replace;
+
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
     #[error("could not read {path}")]
@@ -268,23 +270,12 @@ impl Config {
             path: path.to_path_buf(),
             source,
         };
-        // Writes to the file itself when this is a link to it.
-        let path = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
-        let text = match fs::read_to_string(&path) {
+        let text = match fs::read_to_string(path) {
             Err(error) if error.kind() == ErrorKind::NotFound => String::new(),
             result => result.map_err(failed)?,
         };
         let text = self.change(&before, &text).map_err(failed)?;
-        if let Some(folder) = path.parent() {
-            fs::create_dir_all(folder).map_err(failed)?;
-        }
-        // Renamed when complete, so a crash cannot leave half a file.
-        let unfinished = path.with_extension("unfinished");
-        fs::write(&unfinished, text).map_err(failed)?;
-        if let Ok(old) = fs::metadata(&path) {
-            fs::set_permissions(&unfinished, old.permissions()).map_err(failed)?;
-        }
-        fs::rename(unfinished, path).map_err(failed)
+        replace(path, text.as_bytes()).map_err(failed)
     }
 
     /// The text of the file with the settings that differ from `before`.

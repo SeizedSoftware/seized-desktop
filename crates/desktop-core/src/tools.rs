@@ -3,6 +3,8 @@
 //! To add a tool, add a [`ToolId`], describe it in [`ALL`], and handle the id
 //! in the `seized-desktop` binary. The compiler points out the places that need it.
 
+use serde::{Deserialize, Serialize};
+
 /// Names a tool. The binary turns an id into an action.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ToolId {
@@ -33,7 +35,8 @@ pub enum ToolId {
 }
 
 /// The part of the toolbox a tool belongs to, by what it does.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Module {
     Screenshots,
     Screen,
@@ -105,6 +108,12 @@ pub struct Tool {
 }
 
 impl Tool {
+    /// Names the tool in files: what follows `seized-desktop` in its command.
+    pub fn slug(&self) -> &'static str {
+        let arguments = self.command.strip_prefix("seized-desktop ");
+        arguments.unwrap_or_default()
+    }
+
     pub fn is_ready(&self) -> bool {
         self.status == Status::Ready
     }
