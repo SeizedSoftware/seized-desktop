@@ -5,7 +5,7 @@ use std::{
     fs,
     path::PathBuf,
     sync::{
-        Arc, Mutex, PoisonError,
+        Arc, Condvar, Mutex, PoisonError,
         mpsc::{self, RecvTimeoutError, Sender},
     },
     thread,
@@ -14,7 +14,7 @@ use std::{
 
 use desktop_core::{
     ShellConfig,
-    desk::{Clock, Vitals},
+    desk::{Clock, Icon, Vitals},
     note::{NoteKind, NoteStore},
     shell::WidgetKind,
     timer::TimerStore,
@@ -49,12 +49,37 @@ pub struct Sources {
     pub look: Sender<()>,
 }
 
-type Shared<T> = Arc<Mutex<T>>;
+/// The pictures, once they were read.
+#[derive(Clone, Default)]
+struct Pictures(Arc<(Mutex<Option<Arc<Icons>>>, Condvar)>);
+
+impl Pictures {
+    fn put(&self, icons: Arc<Icons>) {
+        let (now, came) = &*self.0;
+        *now.lock().unwrap_or_else(PoisonError::into_inner) = Some(icons);
+        came.notify_all();
+    }
+
+    /// Waits for the first ones, so an icon that is asked for early is not
+    /// without a picture for good.
+    fn find(&self, icon: &mut Icon) {
+        /// A very slow disk should not hold back a notice.
+        const PATIENCE: Duration = Duration::from_secs(3);
+        let (now, came) = &*self.0;
+        let now = now.lock().unwrap_or_else(PoisonError::into_inner);
+        let (now, _) = came
+            .wait_timeout_while(now, PATIENCE, |now| now.is_none())
+            .unwrap_or_else(PoisonError::into_inner);
+        if let Some(icons) = &*now {
+            *icon = icons.find(std::mem::take(icon));
+        }
+    }
+}
 
 /// Starts bringing the news to `tell`. Only the windows are needed; whatever
 /// else this computer lacks is left out.
 pub fn start(config: &ShellConfig, tell: &Sender<News>) -> Result<Sources, Error> {
-    let icons: Shared<Arc<Icons>> = Shared::default();
+    let pictures = Pictures::default();
     let desk = desk::follow({
         let tell = tell.clone();
         move |news| {
@@ -68,13 +93,12 @@ pub fn start(config: &ShellConfig, tell: &Sender<News>) -> Result<Sources, Error
         }
     })?;
     // The icon themes are large, and the bar does not wait for them.
-    programs(tell.clone(), Arc::clone(&icons));
+    programs(tell.clone(), pictures.clone());
     let tray = Tray::follow({
-        let (tell, icons) = (tell.clone(), Arc::clone(&icons));
+        let (tell, pictures) = (tell.clone(), pictures.clone());
         move |mut items| {
-            let icons = get(&icons);
             for item in &mut items {
-                item.icon = icons.find(std::mem::take(&mut item.icon));
+                pictures.find(&mut item.icon);
             }
             let _ = tell.send(News::Tray(items));
         }
@@ -84,7 +108,7 @@ pub fn start(config: &ShellConfig, tell: &Sender<News>) -> Result<Sources, Error
         move |news| {
             let news = match news {
                 NoticeNews::Came(mut notice) => {
-                    notice.icon = get(&icons).find(std::mem::take(&mut notice.icon));
+                    pictures.find(&mut notice.icon);
                     News::Notice(notice)
                 }
                 NoticeNews::TakenBack(id) => News::TakenBack(id),
@@ -108,19 +132,15 @@ fn said<T, E: std::fmt::Display>(result: Result<T, E>) -> Option<T> {
         .ok()
 }
 
-fn get(icons: &Shared<Arc<Icons>>) -> Arc<Icons> {
-    Arc::clone(&icons.lock().unwrap_or_else(PoisonError::into_inner))
-}
-
 /// The installed programs with their pictures, and again when that changes.
-fn programs(tell: Sender<News>, icons: Shared<Arc<Icons>>) {
+fn programs(tell: Sender<News>, pictures: Pictures) {
     thread::spawn(move || {
         let mut before = None;
         loop {
             let now = Some(apps::changed());
             if now != before {
                 let read = Arc::new(Icons::read());
-                *icons.lock().unwrap_or_else(PoisonError::into_inner) = Arc::clone(&read);
+                pictures.put(Arc::clone(&read));
                 let programs = apps::programs(&apps::installed(), |icon| read.find(icon));
                 if tell.send(News::Programs(programs)).is_err() {
                     return;

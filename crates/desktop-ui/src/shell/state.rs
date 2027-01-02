@@ -299,6 +299,7 @@ impl Shell {
             }
             Input::ClosePanel => self.close(),
             Input::Window(id) => {
+                self.close();
                 let window = self.window(id);
                 let action = match window {
                     // A click on the one in front puts it away, and brings it
@@ -328,19 +329,26 @@ impl Shell {
                 self.close();
                 orders.push(self.save());
             }
-            Input::Workspace(id) => orders.push(Order::Workspace(id)),
+            Input::Workspace(id) => {
+                self.close();
+                orders.push(Order::Workspace(id));
+            }
             Input::NextWorkspace(monitor, by) => {
                 let all: Vec<_> = self.desk.workspaces_on(&monitor).collect();
                 let now = all.iter().position(|one| one.is_active);
                 let next = now.and_then(|now| all.get(now.checked_add_signed(by)?));
                 orders.extend(next.map(|one| Order::Workspace(one.id)));
             }
-            Input::Pinned(id) => orders.push(start(pinned(&id))),
+            Input::Pinned(id) => {
+                self.close();
+                orders.push(start(pinned(&id)));
+            }
             Input::TrayClick(id, monitor) => {
                 let item = self.tray.iter().find(|(item, _)| item.id == id);
                 if item.is_some_and(|(item, _)| item.only_menu) {
                     return self.update(Input::Open(Panel::Tray(id), monitor), now);
                 }
+                self.close();
                 orders.push(Order::TrayClick(id));
             }
             Input::TraySecond(id) => orders.push(Order::TraySecond(id)),
