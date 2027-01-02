@@ -91,6 +91,11 @@ pub enum Command {
     Snippet,
     /// Find an emoji or a symbol by its name and copy it
     Emoji,
+    /// Show a laser pointer for presenting, or hide it again
+    Laser {
+        /// Without it, a second start turns it off
+        switch: Option<LaserSwitch>,
+    },
     /// Find back what you copied
     Clipboard {
         #[command(subcommand)]
@@ -164,6 +169,7 @@ pub enum HotkeyTarget {
     Note,
     Snippet,
     Emoji,
+    Laser,
     Edit,
     Catalogue,
     Qr,
@@ -190,6 +196,7 @@ impl From<HotkeyTarget> for Target {
             HotkeyTarget::Color => Self::Tool(ToolId::PickColor),
             HotkeyTarget::Snippet => Self::Tool(ToolId::Snippets),
             HotkeyTarget::Emoji => Self::Tool(ToolId::Emoji),
+            HotkeyTarget::Laser => Self::Tool(ToolId::Laser),
             HotkeyTarget::Note => Self::Tool(ToolId::QuickNotes),
             HotkeyTarget::Edit => Self::Tool(ToolId::EditPicture),
             HotkeyTarget::Catalogue => Self::Tool(ToolId::Catalogue),
@@ -255,6 +262,12 @@ pub struct RecordArgs {
     /// Pause the recording that is running, or go on with it
     #[arg(long, conflicts_with_all = ["file", "no_copy"])]
     pub pause: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum LaserSwitch {
+    On,
+    Off,
 }
 
 #[derive(Debug, Args)]

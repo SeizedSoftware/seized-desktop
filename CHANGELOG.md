@@ -2,6 +2,12 @@
 
 What changed in each version. Versions before 0.21.0 were not public.
 
+## Unreleased
+
+- Laser pointer: a bright dot with a short fading trail follows your pointer over every window, for presenting.
+  Clicks still reach the window under it. On the main screen or every screen, in four colours and three sizes, set in
+  Settings; give it a hotkey there too. `seized-desktop laser` turns it on, and again turns it off.
+
 ## 0.22.0
 
 - Capture window: choose a window from pictures of the open windows; only that window is taken, also when covered.

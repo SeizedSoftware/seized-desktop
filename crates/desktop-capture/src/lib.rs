@@ -12,6 +12,23 @@ pub use error::CaptureError;
 use std::time::Instant;
 pub use wayland::Window;
 
+/// Where the pointer is, in the physical pixels of a monitor.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Pointer {
+    /// The cursor's hotspot. It may lie outside the monitor's pixels.
+    At { monitor: String, x: i32, y: i32 },
+    /// The cursor left this monitor.
+    Left { monitor: String },
+}
+
+/// Follows the pointer on these monitors, by name, without taking it: clicks
+/// still reach the windows under it. Ends when the receiver is dropped.
+pub fn follow_pointer(
+    monitors: &[String],
+) -> Result<std::sync::mpsc::Receiver<Pointer>, CaptureError> {
+    wayland::pointer::follow(monitors)
+}
+
 use desktop_core::Area;
 pub use desktop_core::{Frame, desktop::Monitor};
 

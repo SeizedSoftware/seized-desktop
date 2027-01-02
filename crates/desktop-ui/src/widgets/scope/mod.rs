@@ -56,6 +56,7 @@ impl<Message> canvas::Program<Message> for Scope<'_> {
             ToolId::Settings => self.sliders(&mut frame),
             ToolId::Snippets => self.typing(&mut frame),
             ToolId::Emoji => self.glyphs(&mut frame),
+            ToolId::Laser => self.laser(&mut frame),
             ToolId::Timer => self.countdown(&mut frame),
             ToolId::RecordRegion => self.recording(&mut frame),
         }
@@ -489,6 +490,56 @@ impl Scope<'_> {
                 2.0,
             );
         }
+    }
+
+    /// A slide with a red dot that circles over it, a fading trail behind.
+    fn laser(&self, frame: &mut Frame) {
+        let area = frame.size();
+        let slide = Size::new(area.width * 0.62, area.height * 0.5);
+        let corner = Point::new((area.width - slide.width) / 2.0, area.height * 0.22);
+        frame.fill_rectangle(corner, slide, faded(INK, 0.06));
+        draw::outline(frame, corner, slide, faded(INK, 0.3), 1.0);
+        for (line, width) in [(0.0, 0.7), (1.0, 0.5), (2.0, 0.6)] {
+            let at = corner + Vector::new(slide.width * 0.08, slide.height * (0.22 + line * 0.2));
+            frame.fill_rectangle(at, Size::new(slide.width * width, 6.0), faded(INK, 0.35));
+        }
+        let center = corner + Vector::new(slide.width / 2.0, slide.height / 2.0);
+        let place = |turn: f32| {
+            let angle = turn * std::f32::consts::TAU;
+            center
+                + Vector::new(
+                    angle.cos() * slide.width * 0.3,
+                    (angle * 2.0).sin() * slide.height * 0.25,
+                )
+        };
+        let now = self.cycle(4.0);
+        let red = iced::Color::from_rgb8(255, 45, 45);
+        for step in 1..14 {
+            let ago = step as f32 * 0.008;
+            let from = place(now - ago);
+            let to = place(now - ago + 0.008);
+            let left = 1.0 - step as f32 / 14.0;
+            frame.stroke(
+                &canvas::Path::line(from, to),
+                canvas::Stroke::default()
+                    .with_color(iced::Color {
+                        a: 0.6 * left,
+                        ..red
+                    })
+                    .with_width(7.0 * left.max(0.2))
+                    .with_line_cap(canvas::LineCap::Round),
+            );
+        }
+        let dot = place(now);
+        frame.fill(
+            &canvas::Path::circle(dot, 18.0),
+            iced::Color { a: 0.18, ..red },
+        );
+        frame.fill(&canvas::Path::circle(dot, 8.0), red);
+        frame.fill(
+            &canvas::Path::circle(dot, 3.0),
+            iced::Color::from_rgba(1.0, 1.0, 1.0, 0.85),
+        );
     }
 
     /// A grid of glyphs; one after the other is picked and grows.
