@@ -13,12 +13,7 @@ use iced::{
     Element, Task, event, keyboard,
     widget::{image, operation},
 };
-use iced_layershell::{
-    application,
-    reexport::{Anchor, KeyboardInteractivity, Layer},
-    settings::{LayerShellSettings, Settings},
-    to_layer_message,
-};
+use iced_layershell::{application, to_layer_message};
 
 use self::state::{Effect, History, Input};
 use crate::theme;
@@ -106,21 +101,7 @@ fn run(history: Option<Box<dyn clip::History>>) -> Result<Option<u64>, HistoryEr
             _ => None,
         })
     })
-    .settings(Settings {
-        id: Some("software.seized.desktop".to_owned()),
-        fonts: theme::fonts(),
-        default_font: theme::FONT,
-        default_text_size: theme::size::BODY.into(),
-        antialiasing: true,
-        layer_settings: LayerShellSettings {
-            anchor: Anchor::all(),
-            layer: Layer::Overlay,
-            exclusive_zone: -1,
-            keyboard_interactivity: KeyboardInteractivity::Exclusive,
-            ..LayerShellSettings::default()
-        },
-        ..Settings::default()
-    })
+    .settings(crate::window::settings())
     .run()?;
 
     let choice = *choice.lock().unwrap_or_else(PoisonError::into_inner);

@@ -12,12 +12,7 @@ use std::{
 
 use desktop_core::timer::{Timer, TimerStore};
 use iced::{Element, Subscription, Task, event, keyboard, time, widget::operation};
-use iced_layershell::{
-    application,
-    reexport::{Anchor, KeyboardInteractivity, Layer},
-    settings::{LayerShellSettings, Settings},
-    to_layer_message,
-};
+use iced_layershell::{application, to_layer_message};
 
 use self::state::{Effect, Input, Timers};
 use crate::theme;
@@ -79,21 +74,7 @@ pub fn open(store: Rc<dyn TimerStore>) -> Result<Option<Timer>, TimerError> {
         ])
         .map(Message::Input)
     })
-    .settings(Settings {
-        id: Some("software.seized.desktop".to_owned()),
-        fonts: theme::fonts(),
-        default_font: theme::FONT,
-        default_text_size: theme::size::BODY.into(),
-        antialiasing: true,
-        layer_settings: LayerShellSettings {
-            anchor: Anchor::all(),
-            layer: Layer::Overlay,
-            exclusive_zone: -1,
-            keyboard_interactivity: KeyboardInteractivity::Exclusive,
-            ..LayerShellSettings::default()
-        },
-        ..Settings::default()
-    })
+    .settings(crate::window::settings())
     .run()?;
 
     let started = started

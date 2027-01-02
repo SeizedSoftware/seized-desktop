@@ -10,12 +10,7 @@ use iced::{
     Element, Task, event, keyboard,
     widget::{operation, space},
 };
-use iced_layershell::{
-    application,
-    reexport::{Anchor, KeyboardInteractivity, Layer},
-    settings::{LayerShellSettings, Settings as WindowSettings},
-    to_layer_message,
-};
+use iced_layershell::{application, to_layer_message};
 
 use self::state::{Effect, Input, Settings};
 use crate::theme;
@@ -70,21 +65,7 @@ pub fn open(
         })
         .map(Message::Input)
     })
-    .settings(WindowSettings {
-        id: Some("software.seized.desktop".to_owned()),
-        fonts: theme::fonts(),
-        default_font: theme::FONT,
-        default_text_size: theme::size::BODY.into(),
-        antialiasing: true,
-        layer_settings: LayerShellSettings {
-            anchor: Anchor::all(),
-            layer: Layer::Overlay,
-            exclusive_zone: -1,
-            keyboard_interactivity: KeyboardInteractivity::Exclusive,
-            ..LayerShellSettings::default()
-        },
-        ..WindowSettings::default()
-    })
+    .settings(crate::window::settings())
     .run()?;
     Ok(())
 }
