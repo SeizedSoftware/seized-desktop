@@ -15,7 +15,7 @@ use super::{
     picker::{self, Grip, Handle, Picker},
 };
 use crate::{
-    theme::{INK, MUTED, PANEL, SIGNAL, faded},
+    theme::{INK, MUTED, PANEL, faded, signal},
     widgets::draw,
 };
 
@@ -157,7 +157,7 @@ impl Overlay<'_> {
         draw::shade_around(frame, Rectangle::with_size(frame.size()), area, SHADE);
         draw::outline(frame, area.position(), area.size(), faded(INK, 0.7), 1.0);
         let arm = (area.width.min(area.height) / 3.0).min(18.0);
-        draw::corners(frame, area.position(), area.size(), arm, SIGNAL, 3.0);
+        draw::corners(frame, area.position(), area.size(), arm, signal(), 3.0);
 
         let pixels = picker::to_pixels(area, self.monitor);
         let mut size = format!("{} × {}", pixels.width, pixels.height);
@@ -190,13 +190,13 @@ fn edge_grips(frame: &mut Frame, area: Rectangle) {
     if area.width >= LENGTH * 4.0 {
         for y in [area.y, bottom] {
             let from = Point::new(middle.x - LENGTH / 2.0, y);
-            draw::line(frame, from, from + Vector::new(LENGTH, 0.0), SIGNAL, 3.0);
+            draw::line(frame, from, from + Vector::new(LENGTH, 0.0), signal(), 3.0);
         }
     }
     if area.height >= LENGTH * 4.0 {
         for x in [area.x, right] {
             let from = Point::new(x, middle.y - LENGTH / 2.0);
-            draw::line(frame, from, from + Vector::new(0.0, LENGTH), SIGNAL, 3.0);
+            draw::line(frame, from, from + Vector::new(0.0, LENGTH), signal(), 3.0);
         }
     }
 }
@@ -206,7 +206,7 @@ fn draw_button(frame: &mut Frame, button: &Button, pointer: Option<Point>) {
     let is_main = button.key == "Enter";
     let hovered = pointer.is_some_and(|pointer| area.contains(pointer));
     let (fill, label, key) = match (is_main, hovered) {
-        (true, _) => (SIGNAL, Color::BLACK, faded(Color::BLACK, 0.65)),
+        (true, _) => (signal(), Color::BLACK, faded(Color::BLACK, 0.65)),
         (false, true) => (Color::from_rgb8(0x2c, 0x2b, 0x27), INK, MUTED),
         (false, false) => (PANEL, INK, MUTED),
     };

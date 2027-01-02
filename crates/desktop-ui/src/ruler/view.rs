@@ -8,7 +8,7 @@ use iced::{
 use super::state::{Input, Measured, Ruler, write};
 use crate::{
     eyedropper::Still,
-    theme::{INK, MUTED, PANEL, SIGNAL, faded, size},
+    theme::{INK, MUTED, PANEL, faded, signal, size},
     widgets::draw,
 };
 
@@ -80,8 +80,8 @@ fn lines(frame: &mut Frame, measured: Measured, pointer: Point, scale: f32) {
     let corner = Point::new(area.x as f32 / scale, area.y as f32 / scale);
     let size = Size::new(area.width as f32 / scale, area.height as f32 / scale);
     if measured.is_box {
-        frame.fill_rectangle(corner, size, faded(SIGNAL, 0.12));
-        draw::outline(frame, corner, size, SIGNAL, 1.0);
+        frame.fill_rectangle(corner, size, faded(signal(), 0.12));
+        draw::outline(frame, corner, size, signal(), 1.0);
         return;
     }
     let (right, bottom) = (corner.x + size.width, corner.y + size.height);
@@ -103,7 +103,7 @@ fn lines(frame: &mut Frame, measured: Measured, pointer: Point, scale: f32) {
             (ends[1] - mark, ends[1] + mark),
         ];
         // The dark edge keeps it visible on red.
-        for (color, width) in [(faded(PANEL, 0.6), 3.0), (SIGNAL, 1.0)] {
+        for (color, width) in [(faded(PANEL, 0.6), 3.0), (signal(), 1.0)] {
             for (from, to) in parts {
                 draw::line(frame, from, to, color, width);
             }

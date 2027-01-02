@@ -19,7 +19,7 @@ use super::{
     state::{Input, Sender},
 };
 use crate::{
-    theme::{BOLD, FONT, INK, MUTED, PENDING, SIGNAL, faded, size, styles},
+    theme::{BOLD, FONT, INK, MUTED, PENDING, faded, signal, size, styles},
     widgets::panel::{framed, header, hint, rule, vertical_rule},
 };
 
@@ -96,8 +96,8 @@ fn device<'a>(
         None => (String::new(), MUTED),
         Some(Progress::Asking) => ("Accept it on the device".to_owned(), INK),
         Some(Progress::NeedsCode(_)) => ("Wants a code".to_owned(), PENDING),
-        Some(Progress::Sending(part)) => (format!("{:.0}%", part * 100.0), SIGNAL),
-        Some(Progress::Done) => ("Sent".to_owned(), SIGNAL),
+        Some(Progress::Sending(part)) => (format!("{:.0}%", part * 100.0), signal()),
+        Some(Progress::Done) => ("Sent".to_owned(), signal()),
         Some(Progress::Failed(problem)) => (problem.clone(), PENDING),
     };
     let part = match sender.progress {
@@ -168,7 +168,7 @@ fn link(window: &Window) -> Element<'_, Input> {
                 text(link).size(size::SMALL).center(),
                 text(about)
                     .size(size::SMALL)
-                    .color(if count > 0 { SIGNAL } else { MUTED })
+                    .color(if count > 0 { signal() } else { MUTED })
                     .center(),
             ]
             .spacing(14)

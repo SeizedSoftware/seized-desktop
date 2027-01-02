@@ -11,7 +11,7 @@ use iced::{
 
 use super::state::{Input, Picker};
 use crate::{
-    theme::{BOLD, FONT, INK, MUTED, SIGNAL, size, styles},
+    theme::{BOLD, FONT, INK, MUTED, signal, size, styles},
     widgets::panel::{framed, header, hint, rule, vertical_rule},
 };
 
@@ -25,11 +25,14 @@ pub fn view(picker: &Picker) -> Element<'_, Input> {
         .size(size::PROMPT)
         .padding(0)
         .style(styles::prompt);
-    let prompt = row![text(">").font(BOLD).size(size::PROMPT).color(SIGNAL), field]
-        .spacing(16)
-        .align_y(Center)
-        .height(76)
-        .padding([0, 28]);
+    let prompt = row![
+        text(">").font(BOLD).size(size::PROMPT).color(signal()),
+        field
+    ]
+    .spacing(16)
+    .align_y(Center)
+    .height(76)
+    .padding([0, 28]);
     let panel = column![
         header(),
         prompt,
@@ -116,7 +119,7 @@ fn file(
             .style(styles::marker(selected)),
         text(sign)
             .font(BOLD)
-            .color(if marked { SIGNAL } else { MUTED })
+            .color(if marked { signal() } else { MUTED })
             .width(12),
         container(
             text(&entry.name)

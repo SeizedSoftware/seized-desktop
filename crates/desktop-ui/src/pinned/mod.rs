@@ -27,7 +27,7 @@ use iced_layershell::{
 
 use self::state::{CLOSE_BUTTON, Effect, Input, Pinned};
 use crate::{
-    theme::{self, INK, PANEL, SIGNAL, faded},
+    theme::{self, INK, PANEL, faded, signal},
     widgets::draw,
 };
 
@@ -228,7 +228,7 @@ impl canvas::Program<Input> for Controls<'_> {
         let pointer = cursor.position_in(bounds);
         if let Some(pointer) = pointer.filter(|pointer| self.0.area().contains(*pointer)) {
             let arm = (area.width.min(area.height) / 3.0).min(16.0);
-            draw::corners(&mut frame, area.position(), area.size(), arm, SIGNAL, 3.0);
+            draw::corners(&mut frame, area.position(), area.size(), arm, signal(), 3.0);
             self.close_button(&mut frame, pointer);
         }
         vec![frame.into_geometry()]
@@ -256,7 +256,7 @@ impl Controls<'_> {
         let button = self.0.close_button();
         let hovered = button.contains(pointer);
         let (fill, cross) = if hovered {
-            (SIGNAL, PANEL)
+            (signal(), PANEL)
         } else {
             (PANEL, INK)
         };

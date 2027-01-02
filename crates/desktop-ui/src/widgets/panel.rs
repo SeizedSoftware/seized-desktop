@@ -15,7 +15,7 @@ use super::{
     motion::{self, Curtain, Field, Locking},
     solid::solid,
 };
-use crate::theme::{BOLD, MUTED, SIGNAL, size, styles};
+use crate::theme::{BOLD, MUTED, signal, size, styles};
 
 /// How long a window takes to open.
 pub const OPENING: Duration = Duration::ZERO;
@@ -102,7 +102,7 @@ pub fn header<'a, Message: 'a>() -> Element<'a, Message> {
         text("SEIZED DESKTOP")
             .font(BOLD)
             .size(size::BODY)
-            .color(SIGNAL),
+            .color(signal()),
         space::horizontal(),
         text(concat!("v", env!("CARGO_PKG_VERSION")))
             .size(size::SMALL)

@@ -17,7 +17,7 @@ use super::{
     state::{Input, Space, Tab},
 };
 use crate::{
-    theme::{BOLD, FONT, INK, MUTED, PENDING, SIGNAL, faded, size, styles},
+    theme::{BOLD, FONT, INK, MUTED, PENDING, faded, signal, size, styles},
     widgets::panel::{framed, header, hint, rule},
 };
 
@@ -187,7 +187,7 @@ fn line<'a>(
             .style(styles::marker(selected)),
         text(if marked { "x" } else { "-" })
             .font(BOLD)
-            .color(if marked { SIGNAL } else { MUTED }),
+            .color(if marked { signal() } else { MUTED }),
         container(
             text(name)
                 .font(if item.is_folder { BOLD } else { FONT })

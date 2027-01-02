@@ -4,7 +4,7 @@ use iced::{
 };
 
 use super::draw;
-use crate::theme::SIGNAL;
+use crate::theme::signal;
 
 /// Corner brackets that lock on around a window as it opens.
 pub struct Brackets {
@@ -32,7 +32,7 @@ impl<Message> canvas::Program<Message> for Brackets {
             Point::new(inset, inset),
             Size::new(bounds.width - 2.0 * inset, bounds.height - 2.0 * inset),
             26.0 + 60.0 * remaining,
-            SIGNAL,
+            signal(),
             2.0,
         );
         vec![frame.into_geometry()]

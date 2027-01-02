@@ -7,7 +7,7 @@ use iced::{
 
 use super::state::{Eyedropper, Input, Still};
 use crate::{
-    theme::{INK, MUTED, PANEL, SIGNAL, faded},
+    theme::{INK, MUTED, PANEL, faded, signal},
     widgets::draw,
 };
 
@@ -77,7 +77,7 @@ impl canvas::Program<Input> for Loupe<'_> {
             );
             let size = Size::new(SIDE, SIDE + CAPTION);
             draw::outline(&mut frame, corner, size, faded(INK, 0.4), 1.0);
-            draw::corners(&mut frame, corner, size, 14.0, SIGNAL, 3.0);
+            draw::corners(&mut frame, corner, size, 14.0, signal(), 3.0);
         }
         vec![frame.into_geometry()]
     }

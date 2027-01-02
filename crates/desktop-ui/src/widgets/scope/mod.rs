@@ -11,7 +11,7 @@ use iced::{
 };
 
 use super::draw;
-use crate::theme::{INK, MUTED, PANEL, SIGNAL, faded};
+use crate::theme::{INK, MUTED, PANEL, faded, signal};
 
 pub struct Scope<'a> {
     pub tool: ToolId,
@@ -103,7 +103,7 @@ impl Scope<'_> {
         for (trail, alpha) in [(0.0, 1.0), (4.0, 0.35), (9.0, 0.15)] {
             let top = Point::new((x - trail).max(corner.x), corner.y - 8.0);
             let bottom = Point::new(top.x, corner.y + size.height + 8.0);
-            draw::line(frame, top, bottom, faded(SIGNAL, alpha), 1.5);
+            draw::line(frame, top, bottom, faded(signal(), alpha), 1.5);
         }
     }
 
@@ -130,8 +130,8 @@ impl Scope<'_> {
             guide,
             1.0,
         );
-        frame.fill_rectangle(start, size, faded(SIGNAL, 0.1));
-        draw::outline(frame, start, size, SIGNAL, 1.5);
+        frame.fill_rectangle(start, size, faded(signal(), 0.1));
+        draw::outline(frame, start, size, signal(), 1.5);
         draw::label(
             frame,
             format!("{:.0} × {:.0}", size.width * 4.0, size.height * 4.0),
@@ -170,7 +170,7 @@ impl Scope<'_> {
                 corner,
                 target,
                 target.height * 0.5 * boxed,
-                SIGNAL,
+                signal(),
                 2.5,
             );
         }
@@ -179,13 +179,13 @@ impl Scope<'_> {
         let head = Point::new(corner.x - 12.0, corner.y + target.height * 0.5);
         let reach = step(0.1);
         let tip = tail + (head - tail) * reach;
-        draw::line(frame, tail, tip, SIGNAL, 2.5);
+        draw::line(frame, tail, tip, signal(), 2.5);
         if reach > 0.1 {
             let angle = (head.y - tail.y).atan2(head.x - tail.x);
             for side in [-0.5_f32, 0.5] {
                 let wing = angle + std::f32::consts::PI + side;
                 let end = tip + Vector::new(wing.cos(), wing.sin()) * 14.0;
-                draw::line(frame, tip, end, SIGNAL, 2.5);
+                draw::line(frame, tip, end, signal(), 2.5);
             }
         }
     }
@@ -217,7 +217,7 @@ impl Scope<'_> {
         for (trail, alpha) in [(0.0, 1.0), (4.0, 0.35), (9.0, 0.15)] {
             let y = (beam - trail).max(top);
             let (start, end) = (Point::new(start, y), Point::new(end, y));
-            draw::line(frame, start, end, faded(SIGNAL, alpha), 1.5);
+            draw::line(frame, start, end, faded(signal(), alpha), 1.5);
         }
     }
 
@@ -238,7 +238,7 @@ impl Scope<'_> {
             for x in 0..columns {
                 let place = corner + Vector::new(x as f32 * cell, y as f32 * cell);
                 let wave = (x as f32 * 0.55 + y as f32 * 0.8 + time * 0.4).sin() * 0.5 + 0.5;
-                let color = if (x + y * 2) % 5 == 0 { SIGNAL } else { INK };
+                let color = if (x + y * 2) % 5 == 0 { signal() } else { INK };
                 let near = (x - column).abs() <= 1 && (y - row).abs() <= 1;
                 let alpha = if near {
                     0.35 + wave * 0.6
@@ -259,7 +259,7 @@ impl Scope<'_> {
         );
         let lens = middle - Vector::new(cell + 5.0, cell + 5.0);
         let size = Size::new(cell * 3.0 + 8.0, cell * 3.0 + 8.0);
-        draw::corners(frame, lens, size, 14.0, SIGNAL, 2.5);
+        draw::corners(frame, lens, size, 14.0, signal(), 2.5);
     }
 
     /// A note that writes itself, line by line.
@@ -269,7 +269,7 @@ impl Scope<'_> {
         let corner = Point::new(area.width * 0.24, area.height * 0.15);
         frame.fill_rectangle(corner, page, faded(INK, 0.05));
         draw::outline(frame, corner, page, faded(INK, 0.5), 1.0);
-        draw::corners(frame, corner, page, 14.0, SIGNAL, 2.5);
+        draw::corners(frame, corner, page, 14.0, signal(), 2.5);
 
         let lines = [0.6, 0.78, 0.45, 0.7, 0.3];
         let gap = page.height / (lines.len() as f32 + 1.0);
@@ -284,7 +284,7 @@ impl Scope<'_> {
             frame.fill_rectangle(start, Size::new(width, 8.0), faded(INK, 0.65));
             if part < 1.0 {
                 let caret = start + Vector::new(width + 4.0, -5.0);
-                frame.fill_rectangle(caret, Size::new(2.5, 18.0), SIGNAL);
+                frame.fill_rectangle(caret, Size::new(2.5, 18.0), signal());
             }
         }
     }
@@ -307,7 +307,7 @@ impl Scope<'_> {
                 frame.fill_rectangle(corner + Vector::new(16.0, y), size, faded(INK, 0.65));
             }
         }
-        draw::corners(frame, corner, window, 14.0, SIGNAL, 2.5);
+        draw::corners(frame, corner, window, 14.0, signal(), 2.5);
 
         let small = Point::new(area.width * 0.66, area.height * 0.12);
         let line = area.height * 0.76 / widths.len() as f32;
@@ -347,7 +347,7 @@ impl Scope<'_> {
                 Point::new(at.x, reach(at.y, bottom)),
             ),
         ] {
-            draw::line(frame, from, to, SIGNAL, 1.5);
+            draw::line(frame, from, to, signal(), 1.5);
         }
         draw::label(frame, "320 × 124", at + Vector::new(10.0, 8.0), INK);
     }
@@ -365,7 +365,7 @@ impl Scope<'_> {
             draw::line(frame, knob, end, faded(INK, 0.35), 2.0);
             draw::line(frame, Point::new(left, y), knob, INK, 2.0);
             let size = Size::new(12.0, 22.0);
-            frame.fill_rectangle(knob - Vector::new(6.0, 11.0), size, SIGNAL);
+            frame.fill_rectangle(knob - Vector::new(6.0, 11.0), size, signal());
         }
     }
 
@@ -385,14 +385,14 @@ impl Scope<'_> {
         }
         if grown == 0.0 {
             let at = corner + Vector::new(20.0, 21.0);
-            frame.fill_rectangle(at, short, SIGNAL);
+            frame.fill_rectangle(at, short, signal());
             frame.fill_rectangle(
                 at + Vector::new(short.width + 4.0, -5.0),
                 Size::new(2.5, 20.0),
                 INK,
             );
         } else {
-            draw::corners(frame, corner, page, 14.0, SIGNAL, 2.5);
+            draw::corners(frame, corner, page, 14.0, signal(), 2.5);
         }
     }
 
@@ -425,10 +425,10 @@ impl Scope<'_> {
             }
         }
         let line = corner + Vector::new(-14.0, scanned - 1.0);
-        frame.fill_rectangle(line, Size::new(side + 28.0, 2.0), SIGNAL);
+        frame.fill_rectangle(line, Size::new(side + 28.0, 2.0), signal());
         let around = corner - Vector::new(14.0, 14.0);
         let size = Size::new(side + 28.0, side + 28.0);
-        draw::corners(frame, around, size, 14.0, SIGNAL, 2.5);
+        draw::corners(frame, around, size, 14.0, signal(), 2.5);
     }
 
     /// A dial that runs empty.
@@ -450,8 +450,11 @@ impl Scope<'_> {
             frame.stroke(&line, Stroke::default().with_color(color).with_width(2.0));
         }
         let hand = Path::line(center, toward(left, radius * 0.72));
-        frame.stroke(&hand, Stroke::default().with_color(SIGNAL).with_width(3.0));
-        frame.fill(&Path::circle(center, 5.0), SIGNAL);
+        frame.stroke(
+            &hand,
+            Stroke::default().with_color(signal()).with_width(3.0),
+        );
+        frame.fill(&Path::circle(center, 5.0), signal());
     }
 
     /// Windows overlapping on a desk; one after the other is picked out,
@@ -480,13 +483,13 @@ impl Scope<'_> {
         // The chosen one is drawn again on top, as Seized Desktop takes it.
         if let Some(corner) = places.get(chosen) {
             let lift = Vector::new(0.0, -6.0 * ease((self.cycle(2.0) * 3.0).min(1.0)));
-            draw::outline(frame, *corner + lift, unit, faded(SIGNAL, 0.9), 2.0);
+            draw::outline(frame, *corner + lift, unit, faded(signal(), 0.9), 2.0);
             draw::corners(
                 frame,
                 *corner + lift + Vector::new(-8.0, -8.0),
                 Size::new(unit.width + 16.0, unit.height + 16.0),
                 14.0,
-                SIGNAL,
+                signal(),
                 2.0,
             );
         }
@@ -558,7 +561,7 @@ impl Scope<'_> {
             let top_left = center - Vector::new(size.width / 2.0, size.height / 2.0);
             if is_chosen {
                 frame.fill_rectangle(top_left, size, faded(INK, 0.1));
-                draw::outline(frame, top_left, size, faded(SIGNAL, 0.9), 1.5);
+                draw::outline(frame, top_left, size, faded(signal(), 0.9), 1.5);
             }
             frame.fill_text(canvas::Text {
                 content: (*glyph).to_owned(),
@@ -602,7 +605,7 @@ impl Scope<'_> {
                     }
                 }
             });
-            frame.stroke(&arc, Stroke::default().with_color(SIGNAL).with_width(3.0));
+            frame.stroke(&arc, Stroke::default().with_color(signal()).with_width(3.0));
             draw::label(
                 frame,
                 left.to_string(),
@@ -614,7 +617,7 @@ impl Scope<'_> {
             let corner = Point::new(area.width * 0.12, area.height * 0.14);
             let size = Size::new(area.width * 0.76, area.height * 0.72);
             frame.fill_rectangle(corner, size, faded(INK, 0.05));
-            draw::corners(frame, corner, size, 18.0, SIGNAL, 2.0);
+            draw::corners(frame, corner, size, 18.0, signal(), 2.0);
             draw::label(frame, "frozen", corner + Vector::new(14.0, 12.0), MUTED);
         }
     }
@@ -633,7 +636,7 @@ impl Scope<'_> {
             let (column, row) = ((place % COLUMNS) as f32, (place / COLUMNS) as f32);
             let at = corner + Vector::new(step.x * column, step.y * row);
             let is_chosen = place == chosen;
-            let ink = if is_chosen { SIGNAL } else { INK };
+            let ink = if is_chosen { signal() } else { INK };
             frame.fill_rectangle(at, tile, faded(ink, if is_chosen { 0.22 } else { 0.07 }));
             draw::outline(
                 frame,
@@ -672,7 +675,7 @@ impl Scope<'_> {
             };
             let alpha = alpha.clamp(0.0, 1.0);
             frame.fill_rectangle(corner, card, faded(PANEL, alpha));
-            let edge = if depth == 0 { SIGNAL } else { INK };
+            let edge = if depth == 0 { signal() } else { INK };
             draw::outline(frame, corner, card, faded(edge, 0.75 * alpha), 1.5);
             for (line, width) in [0.62, 0.4].into_iter().enumerate() {
                 frame.fill_rectangle(
@@ -692,7 +695,7 @@ impl Scope<'_> {
         draw::corners(frame, corner, size, 18.0, INK, 2.0);
 
         let lit = self.cycle(1.0) < 0.6;
-        let light = if lit { SIGNAL } else { faded(SIGNAL, 0.25) };
+        let light = if lit { signal() } else { faded(signal(), 0.25) };
         let dot = corner + Vector::new(22.0, 22.0);
         frame.fill(&Path::circle(dot, 5.0), light);
         let seconds = self.elapsed.as_secs();
@@ -717,7 +720,7 @@ impl Scope<'_> {
             let height = 4.0 + level.abs() * size.height * 0.38;
             let x = corner.x + 22.0 + at * gap;
             let color = if bar == bars - 1 {
-                SIGNAL
+                signal()
             } else {
                 faded(INK, 0.5)
             };

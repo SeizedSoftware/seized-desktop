@@ -18,7 +18,7 @@ use iced::{
 
 use super::state::{Input, Menu};
 use crate::{
-    theme::{BOLD, INK, MUTED, PENDING, SIGNAL, faded, size, styles},
+    theme::{BOLD, INK, MUTED, PENDING, faded, signal, size, styles},
     widgets::{
         RECORDER_HEIGHT, Scope,
         panel::{framed_open, hint, rule, vertical_rule},
@@ -63,7 +63,7 @@ fn top(menu: &Menu) -> Element<'_, Input> {
         text("SEIZED DESKTOP")
             .font(BOLD)
             .size(size::ITEM)
-            .color(SIGNAL),
+            .color(signal()),
         text(concat!("v", env!("CARGO_PKG_VERSION")))
             .size(size::SMALL)
             .color(MUTED),
@@ -73,7 +73,7 @@ fn top(menu: &Menu) -> Element<'_, Input> {
     let field: Element<_> = match &menu.recording {
         Some(recording) => recorder(recording),
         None => row![
-            text(">").font(BOLD).size(size::PROMPT).color(SIGNAL),
+            text(">").font(BOLD).size(size::PROMPT).color(signal()),
             text_input("Search tools and programs, or type a sum", &menu.query)
                 .id(PROMPT)
                 .on_input(Input::Search)
@@ -153,7 +153,7 @@ fn section(
         text(format!("{number:02}"))
             .font(BOLD)
             .size(size::SMALL)
-            .color(mix(faded(MUTED, 0.7), SIGNAL, presence)),
+            .color(mix(faded(MUTED, 0.7), signal(), presence)),
         text(module.label().to_uppercase())
             .font(BOLD)
             .size(size::BODY)
@@ -167,7 +167,7 @@ fn section(
     .align_y(Center);
     // Red only where you are: the accent grows and lights up under the
     // section that holds the highlight, and stays a quiet grey elsewhere.
-    let accent_color = mix(faded(INK, 0.16), SIGNAL, presence);
+    let accent_color = mix(faded(INK, 0.16), signal(), presence);
     let accent = row![
         container(space())
             .width(Fixed(28.0 + 92.0 * presence))
@@ -219,7 +219,7 @@ fn glider<'a>(at: f32, presence: f32, height: f32, rows: usize) -> Element<'a, I
     let bar = container(space())
         .width(Fixed(3.0))
         .height(Fill)
-        .style(move |_: &iced::Theme| container::background(faded(SIGNAL, presence)));
+        .style(move |_: &iced::Theme| container::background(faded(signal(), presence)));
     let plate = container(bar)
         .width(Fill)
         .height(Fixed(height))
@@ -529,7 +529,7 @@ fn tool_details<'a>(menu: &'a Menu, tool: &'static Tool) -> Element<'a, Input> {
         ))
         .font(BOLD)
         .size(size::SMALL)
-        .color(SIGNAL),
+        .color(signal()),
         text(tool.name).font(BOLD).size(34),
         text(tool.summary).color(MUTED).line_height(1.5),
         text(tool.command).size(size::SMALL).color(faded(INK, 0.55)),
@@ -567,7 +567,12 @@ fn app_details(app: &App) -> Element<'_, Input> {
     };
     let initial = app.name.chars().next().unwrap_or(' ').to_uppercase();
     pick(
-        container(text(initial.to_string()).font(BOLD).size(160).color(SIGNAL)),
+        container(
+            text(initial.to_string())
+                .font(BOLD)
+                .size(160)
+                .color(signal()),
+        ),
         &app.name,
         comment,
         "Open",
@@ -577,7 +582,7 @@ fn app_details(app: &App) -> Element<'_, Input> {
 fn answer_details(answer: &str) -> Element<'_, Input> {
     // Smaller when it is long, so it stays on one line.
     let size = (900.0 / answer.chars().count().max(1) as f32).clamp(24.0, 96.0);
-    let large = text(answer).font(BOLD).size(size).color(SIGNAL);
+    let large = text(answer).font(BOLD).size(size).color(signal());
     pick(
         container(large),
         "Answer",

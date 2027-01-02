@@ -17,7 +17,7 @@ use iced::{
 };
 
 use super::{Brackets, draw};
-use crate::theme::{INK, PANEL, SIGNAL, faded};
+use crate::theme::{INK, PANEL, faded, signal};
 
 // A window you open many times a day feels fastest when it is simply there,
 // so windows open without any movement: these are all zero. Movement is kept
@@ -154,7 +154,7 @@ impl<Message> canvas::Program<Message> for Curtain {
         }
         let rest = Size::new(bounds.width, bounds.height - line);
         frame.fill_rectangle(Point::new(0.0, line), rest, faded(PANEL, 0.94));
-        let glow = faded(SIGNAL, 0.8 * (1.0 - sweep));
+        let glow = faded(signal(), 0.8 * (1.0 - sweep));
         draw::line(
             &mut frame,
             Point::new(0.0, line),

@@ -16,7 +16,7 @@ use iced::{
 
 use super::state::{Input, Notes};
 use crate::{
-    theme::{BOLD, MUTED, PENDING, SIGNAL, size, styles},
+    theme::{BOLD, MUTED, PENDING, signal, size, styles},
     widgets::panel::{first_line, framed, header, hint, rule, vertical_rule},
 };
 
@@ -53,7 +53,7 @@ fn words(notes: &Notes) -> &'static Words {
 
 pub fn view(notes: &Notes) -> Element<'_, Input> {
     let prompt = row![
-        text(">").font(BOLD).size(size::PROMPT).color(SIGNAL),
+        text(">").font(BOLD).size(size::PROMPT).color(signal()),
         text_input(words(notes).search, &notes.query)
             .id(PROMPT)
             .on_input(Input::Search)

@@ -11,7 +11,7 @@ use iced::{
 
 use super::state::{Input, Timers};
 use crate::{
-    theme::{BOLD, FONT, MUTED, PENDING, SIGNAL, size, styles},
+    theme::{BOLD, FONT, MUTED, PENDING, signal, size, styles},
     widgets::panel::{framed, header, hint, rule, vertical_rule},
 };
 
@@ -19,7 +19,7 @@ pub const PROMPT: &str = "prompt";
 
 pub fn view(timers: &Timers) -> Element<'_, Input> {
     let prompt = row![
-        text(">").font(BOLD).size(size::PROMPT).color(SIGNAL),
+        text(">").font(BOLD).size(size::PROMPT).color(signal()),
         text_input("10m tea", &timers.query)
             .id(PROMPT)
             .on_input(Input::Type)
@@ -63,7 +63,7 @@ pub fn view(timers: &Timers) -> Element<'_, Input> {
 fn next(timers: &Timers) -> Element<'_, Input> {
     let content = if let Some((left, clock)) = timers.preview() {
         column![
-            text(left).font(BOLD).size(72).color(SIGNAL),
+            text(left).font(BOLD).size(72).color(signal()),
             text(format!("Rings at {clock}")).size(size::ITEM),
             button(text("Start").font(BOLD).center().width(Fill))
                 .on_press(Input::Start)
