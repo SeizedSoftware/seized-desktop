@@ -13,6 +13,9 @@ What changed in each version. Versions before 0.21.0 were not public.
 - Arrange the home: pin, move and hide tools with Ctrl+E.
 - Sync notes, snippets, your own tools and setups through a folder of your choice.
 - A lock screen, `seized-desktop lock`, and "Seized Desktop" as a choice on the login screen.
+- One file to install with, for every Linux: `sh seized-desktop-*.run`. `seized-desktop uninstall` takes it off again.
+- Settings that another version wrote no longer stop a tool, and installing moves your hotkeys to the new version.
+- Recordings have sound on Fedora and Arch too, and the welcome screen names the packages of your own Linux.
 - Building needs `libpam0g-dev`.
 - Laser pointer: a bright dot with a short fading trail follows your pointer over every window, for presenting.
   Clicks still reach the window under it. On the main screen or every screen, in four colours and three sizes, set in

@@ -82,7 +82,7 @@ pub fn view(welcome: &Welcome) -> Element<'_, Input> {
         .checks
         .iter()
         .fold(column![].spacing(10), |list, check| {
-            list.push(row_of(check))
+            list.push(row_of(welcome, check))
         });
     let right = column![
         text("WHAT THIS COMPUTER HAS")
@@ -134,7 +134,7 @@ fn action(label: &str, choice: Choice) -> Element<'_, Input> {
         .into()
 }
 
-fn row_of(check: &Check) -> Element<'_, Input> {
+fn row_of<'a>(welcome: &Welcome, check: &'a Check) -> Element<'a, Input> {
     let (mark, color) = if check.present {
         ("✓", INK)
     } else {
@@ -153,7 +153,8 @@ fn row_of(check: &Check) -> Element<'_, Input> {
     .spacing(6);
     if !check.present {
         words = words.push(text(&check.adds).size(size::SMALL).color(MUTED));
-        if let Some(install) = &check.install {
+        let packages: Vec<_> = check.packages.iter().collect();
+        if let Some(install) = welcome.install(&packages) {
             words = words.push(text(install).size(size::SMALL).color(faded(INK, 0.6)));
         }
     }

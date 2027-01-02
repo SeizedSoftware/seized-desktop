@@ -9,6 +9,7 @@ pub mod desktop;
 mod edit;
 mod emoji;
 pub mod hotkey;
+mod install;
 mod laser;
 pub mod menu;
 mod mine;
@@ -125,6 +126,8 @@ fn start(command: Command) -> Result<(), Error> {
         Command::Laser { switch } => laser::run(switch),
         Command::Settings => settings::run(),
         Command::Desktop => desktop::run(),
+        Command::Install { yes } => install::install(yes),
+        Command::Uninstall => install::uninstall(),
         Command::Lock => crate::lock::run(),
         Command::LockScreen => crate::lock::show(),
         Command::Sync => sync(),

@@ -23,6 +23,7 @@ seized-desktop ──┬── desktop-ui ───────┐
 | `crates/seized-desktop/src/input.rs` | Opens pictures from files and the clipboard |
 | `crates/seized-desktop/src/notes.rs`, `timers.rs` | Keep the notes, the snippets and the timers |
 | `crates/seized-desktop/src/apps.rs` | Finds and starts installed programs |
+| `crates/seized-desktop/src/packages.rs` | What comes from packages, and their names on each family of Linux |
 | `crates/seized-desktop/src/stitch.rs` | Joins pictures of a scrolling page |
 | `crates/seized-desktop/src/qr.rs` | Reads QR codes |
 | `crates/seized-desktop/src/ocr.rs` | Reads the text in a picture, through Tesseract |

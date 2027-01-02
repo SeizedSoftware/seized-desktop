@@ -158,8 +158,8 @@ the original, such as `photo edited.png`, and never changes the original.
 ### Copying text
 
 `seized-desktop text` copies the text in the region you select, also from pictures and videos. It uses Tesseract on your
-own computer, so nothing is sent anywhere: `sudo apt install tesseract-ocr`, plus a package for each other language,
-such as `tesseract-ocr-nld` for Dutch.
+own computer, so nothing is sent anywhere. The installer offers it with English. Each other language is a package of its own,
+such as `tesseract-ocr-nld` for Dutch on Ubuntu and Pop!_OS.
 
 ### Picking a color
 
@@ -212,7 +212,7 @@ To get ready first, press W before you start: it counts down 3, 5 or 10 seconds.
 and `seized-desktop record --pause` does the same for a recording of the whole screen. Nothing of a pause is in the
 recording.
 
-MP4 needs GStreamer: `sudo apt install gstreamer1.0-tools gstreamer1.0-plugins-bad`. Without it you can record GIFs.
+MP4 needs GStreamer, which the installer offers on Ubuntu, Pop!_OS, Fedora and Arch. Without it you can record GIFs.
 
 The video card encodes when it can: NVENC on an NVIDIA card, VA-API on Intel and AMD. Recordings are then 60 frames a
 second, at the full resolution of the screen, and the video editor decodes on the card too. Without one, x264 or OpenH264
@@ -404,14 +404,23 @@ More in [docs/adding-a-tool.md](docs/adding-a-tool.md).
 
 ## Install
 
-Download the archive from [Releases](https://github.com/SeizedSoftware/seized-desktop/releases), then:
+Download the `.run` file from [Releases](https://github.com/SeizedSoftware/seized-desktop/releases), then start it in a
+terminal:
 
 ```bash
-tar -xzf seized-desktop-*-linux-x86_64.tar.gz
-install -Dm755 seized-desktop-*/seized-desktop ~/.local/bin/seized-desktop
-install -Dm644 seized-desktop-*/seized-desktop.desktop ~/.local/share/applications/seized-desktop.desktop
-install -Dm644 seized-desktop-*/seized-desktop.svg ~/.local/share/icons/hicolor/scalable/apps/seized-desktop.svg
+sh seized-desktop-*-linux-x86_64.run
 ```
+
+It puts everything in your own folders, so it needs no password. It offers the packages that recording and copying text
+need, and on COSMIC it asks whether our bar takes the place of COSMIC's. On a desktop where Seized Desktop cannot work, it
+says so and how to get COSMIC. A newer file installs over an older one. The same file works for everybody, so you can send it
+to somebody else.
+
+`~/.local/bin/seized-desktop uninstall` takes it off again and gives COSMIC back what was changed. Your notes and settings
+stay.
+
+The `.tar.gz` has the same program to unpack yourself; `./seized-desktop install` in that folder does the rest. A build of
+your own installs in the same way.
 
 ## Build
 

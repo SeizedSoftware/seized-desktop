@@ -159,6 +159,8 @@ pub enum Error {
     #[error("could not start the lock screen")]
     LockScreen(#[source] io::Error),
     /// A message that says it all.
+    #[error("could not change the installed files")]
+    Install(#[source] io::Error),
     #[error("{0}")]
     Said(String),
     #[error(transparent)]

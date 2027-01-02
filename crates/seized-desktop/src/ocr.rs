@@ -20,9 +20,11 @@ const MARGIN: usize = 12;
 
 #[derive(Debug, thiserror::Error)]
 pub enum OcrError {
-    #[error("reading text needs Tesseract; install tesseract-ocr")]
+    #[error("reading text needs Tesseract; `seized-desktop install` offers it")]
     Missing,
-    #[error("Tesseract has no language files; install tesseract-ocr-eng")]
+    #[error(
+        "Tesseract has no language files; install its package for English, such as tesseract-ocr-eng"
+    )]
     NoLanguages,
     #[error("could not run Tesseract")]
     Run(#[source] io::Error),

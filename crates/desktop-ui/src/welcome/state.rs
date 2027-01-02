@@ -11,8 +11,8 @@ pub struct Check {
     pub found: String,
     /// What it adds, for one that is missing.
     pub adds: String,
-    /// How to install it, when that is one command.
-    pub install: Option<String>,
+    /// The packages it comes in, when that is known here.
+    pub packages: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -40,6 +40,8 @@ pub enum Effect {
 #[derive(Debug, Clone, Default)]
 pub struct Welcome {
     pub checks: Vec<Check>,
+    /// What installs packages here, such as `sudo apt install`.
+    pub install_with: Option<String>,
     /// Hotkeys can be set here, so offer Super+D.
     pub can_bind: bool,
     /// What opens the menu now, if anything.
@@ -70,23 +72,20 @@ impl Welcome {
         self.checks.iter().filter(|check| check.present).count()
     }
 
-    /// One command that installs every missing piece that has one.
+    /// One command that installs every missing piece that has packages.
     pub fn install_all(&self) -> Option<String> {
-        let mut packages = Vec::new();
-        let mut others = Vec::new();
-        for install in self.checks.iter().filter(|check| !check.present) {
-            let Some(install) = &install.install else {
-                continue;
-            };
-            match install.strip_prefix("sudo apt install ") {
-                Some(names) => packages.extend(names.split_whitespace().map(str::to_owned)),
-                None => others.push(install.clone()),
-            }
+        let missing = self.checks.iter().filter(|check| !check.present);
+        let packages: Vec<_> = missing.flat_map(|check| &check.packages).collect();
+        self.install(&packages)
+    }
+
+    pub fn install(&self, packages: &[&String]) -> Option<String> {
+        let mut command = self.install_with.clone().filter(|_| !packages.is_empty())?;
+        for package in packages {
+            command.push(' ');
+            command.push_str(package);
         }
-        if !packages.is_empty() {
-            others.insert(0, format!("sudo apt install {}", packages.join(" ")));
-        }
-        (!others.is_empty()).then(|| others.join(" && "))
+        Some(command)
     }
 }
 
@@ -94,13 +93,13 @@ impl Welcome {
 mod tests {
     use super::*;
 
-    fn check(name: &str, present: bool, install: Option<&str>) -> Check {
+    fn check(name: &str, present: bool, packages: &[&str]) -> Check {
         Check {
             name: name.into(),
             present,
             found: String::new(),
             adds: String::new(),
-            install: install.map(str::to_owned),
+            packages: packages.iter().map(|&name| name.into()).collect(),
         }
     }
 
@@ -108,11 +107,12 @@ mod tests {
     fn missing_packages_are_installed_with_one_command() {
         let welcome = Welcome {
             checks: vec![
-                check("Video", false, Some("sudo apt install gstreamer1.0-tools")),
-                check("Text", false, Some("sudo apt install tesseract-ocr")),
-                check("Here", true, Some("sudo apt install here")),
-                check("Model", false, None),
+                check("Video", false, &["gstreamer1.0-tools"]),
+                check("Text", false, &["tesseract-ocr"]),
+                check("Here", true, &["here"]),
+                check("Model", false, &[]),
             ],
+            install_with: Some("sudo apt install".into()),
             can_bind: true,
             hotkey: None,
         };

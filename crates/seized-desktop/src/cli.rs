@@ -27,6 +27,14 @@ pub enum Command {
     },
     /// Arrange the bar, the wallpaper, the theme and the widgets
     Desktop,
+    /// Install this program for yourself, and offer what it can use
+    Install {
+        /// Answer every question with yes
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Take it off this computer, and give COSMIC back what was changed
+    Uninstall,
     /// Lock the screen with our own lock screen
     #[command(name = crate::lock::LOCK_COMMAND)]
     Lock,
