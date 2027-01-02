@@ -26,13 +26,13 @@ const PAUSE: &str = "seized-desktop-record-pause";
 /// can be opened meanwhile.
 pub fn run(args: RecordArgs, overlay: Option<Lock>) -> Result<(), Error> {
     if args.pause {
-        return if signal::send(PAUSE) {
+        return if signal::send(PAUSE, "pause") {
             Ok(())
         } else {
             Err(Error::NotRecording)
         };
     }
-    if signal::send(RECORDING) {
+    if signal::send(RECORDING, "stop") {
         return Ok(());
     }
     // Trying the encoders takes most of a second, which goes by while the user
@@ -113,11 +113,11 @@ fn record(
     };
     let _listener = signal::Listener::start(RECORDING, {
         let control = control.clone();
-        move || control.stop()
+        move |_, _| control.stop()
     })?;
     let _pauser = signal::Listener::start(PAUSE, {
         let control = control.clone();
-        move || control.pause(!control.is_paused())
+        move |_, _| control.pause(!control.is_paused())
     })?;
     // Unlike in a screenshot, the pointer is part of the story.
     let mut stream = Capturer::connect()?.stream(&monitor.name, area, true)?;

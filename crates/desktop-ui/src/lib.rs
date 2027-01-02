@@ -5,11 +5,13 @@
 
 pub mod catalogue;
 pub mod convert;
+pub mod desktop;
 pub mod editor;
 pub mod emoji;
 pub mod eyedropper;
 pub mod history;
 pub mod laser;
+pub mod lock;
 pub mod menu;
 pub mod monitor;
 pub mod notes;
@@ -20,6 +22,7 @@ pub mod region;
 pub mod ruler;
 pub mod send;
 pub mod settings;
+pub mod shell;
 pub mod space;
 mod theme;
 pub mod timer;
@@ -44,5 +47,5 @@ pub enum Finish {
 
 /// The way back to the menu, for the windows the menu opens.
 pub mod back {
-    pub use crate::widgets::back::{ask, offer, take};
+    pub use crate::widgets::back::{ask, offer, take, when_asked};
 }

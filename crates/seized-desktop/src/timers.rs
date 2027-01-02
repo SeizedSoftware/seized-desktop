@@ -3,16 +3,14 @@
 
 use std::{
     fs, io,
-    os::unix::process::CommandExt,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use desktop_core::timer::{Request, Timer, TimerStore, When};
 use jiff::{Timestamp, ToSpan, Zoned, tz::TimeZone};
 
-use crate::single::runtime_folder;
+use crate::{helper, single::runtime_folder};
 
 pub const RING_COMMAND: &str = "ring-timer";
 
@@ -139,15 +137,7 @@ fn read(path: &Path) -> Option<Timer> {
 }
 
 fn start_waiting(id: &str) -> io::Result<()> {
-    Command::new(std::env::current_exe()?)
-        .args([RING_COMMAND, id])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        // Ctrl+C in the terminal that started it is not for this timer.
-        .process_group(0)
-        .spawn()?;
-    Ok(())
+    helper::start(&[RING_COMMAND, id])
 }
 
 #[cfg(test)]

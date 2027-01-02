@@ -1,0 +1,25 @@
+[package]
+name = "desktop-shell"
+description = "What the shell needs from the system: open windows, workspaces, the tray, notifications, sound, network and power. No UI."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+desktop-core.workspace = true
+directories.workspace = true
+nonstick.workspace = true
+rustix.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+wayland-backend.workspace = true
+wayland-client.workspace = true
+wayland-protocols.workspace = true
+wayland-scanner.workspace = true
+zbus.workspace = true
+
+[lints]
+workspace = true

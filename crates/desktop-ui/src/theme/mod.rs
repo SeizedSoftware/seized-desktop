@@ -4,7 +4,10 @@
 
 pub mod styles;
 
-use std::borrow::Cow;
+use std::{
+    borrow::Cow,
+    sync::atomic::{AtomicU32, Ordering},
+};
 
 use iced::{Color, Font, Theme, color, font::Weight, theme::Palette};
 
@@ -27,8 +30,20 @@ pub fn fonts() -> Vec<Cow<'static, [u8]>> {
 pub const INK: Color = color!(0xec_e6_d8);
 /// Secondary text. Passes 4.5:1 on [`PANEL`].
 pub const MUTED: Color = color!(0xa3_9b_8b);
-/// The one accent: whatever is selected or live.
-pub const SIGNAL: Color = color!(0xff_5a_5f);
+static ACCENT: AtomicU32 = AtomicU32::new(0xff_5a_5f);
+
+/// The one accent: whatever is selected or live. The user picks it.
+pub fn signal() -> Color {
+    let [_, red, green, blue] = ACCENT.load(Ordering::Relaxed).to_be_bytes();
+    Color::from_rgb8(red, green, blue)
+}
+
+/// Changes the accent of every window that is drawn from now on.
+pub fn set_accent([red, green, blue]: [u8; 3]) {
+    let accent = u32::from_be_bytes([0, red, green, blue]);
+    ACCENT.store(accent, Ordering::Relaxed);
+}
+
 /// Not available yet.
 pub const PENDING: Color = color!(0xe0_a6_3a);
 pub const PANEL: Color = color!(0x12_10_0d);
@@ -53,10 +68,10 @@ pub fn theme() -> Theme {
         Palette {
             background: PANEL,
             text: INK,
-            primary: SIGNAL,
+            primary: signal(),
             success: INK,
             warning: PENDING,
-            danger: SIGNAL,
+            danger: signal(),
         },
     )
 }

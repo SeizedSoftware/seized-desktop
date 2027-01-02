@@ -4,18 +4,13 @@
 use desktop_capture::{Capturer, Monitor, Pointer, follow_pointer};
 use desktop_core::config::{Config, LaserScreens};
 use desktop_ui::laser::{self, Look, Screen, Spot};
-use std::{
-    os::unix::process::CommandExt,
-    process::{Command, Stdio},
-    sync::mpsc,
-    thread,
-    time::Duration,
-};
+use std::{sync::mpsc, thread, time::Duration};
 
 use crate::{
     cli::LaserSwitch,
     control::{self, Listener},
     error::Error,
+    helper,
     single::Lock,
 };
 
@@ -27,7 +22,7 @@ pub fn run(switch: Option<LaserSwitch>) -> Result<(), Error> {
     match (switch, running) {
         (Some(LaserSwitch::On), true) | (Some(LaserSwitch::Off), false) => Ok(()),
         (None | Some(LaserSwitch::Off), true) => {
-            control::send(LASER);
+            control::send(LASER, "stop");
             Ok(())
         }
         (None | Some(LaserSwitch::On), false) => show(),
@@ -42,20 +37,13 @@ pub fn is_on() -> bool {
 /// Turns it on or off from another window, as a program of its own.
 pub fn switch(on: bool) -> Result<(), String> {
     if !on {
-        control::send(LASER);
+        control::send(LASER, "stop");
         return wait(false);
     }
     if is_on() {
         return Ok(());
     }
-    let program = std::env::current_exe().map_err(|error| error.to_string())?;
-    Command::new(program)
-        .args(["laser", "on"])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .process_group(0)
-        .spawn()
+    helper::start(&["laser", "on"])
         .map_err(|error| format!("Could not start the laser pointer: {error}"))?;
     wait(true)
 }
@@ -79,7 +67,7 @@ fn show() -> Result<(), Error> {
         return Ok(());
     };
     // A second start ends this one; the system takes the surfaces away.
-    let _listener = Listener::start(LASER, || std::process::exit(0))?;
+    let _listener = Listener::start(LASER, |_, _| std::process::exit(0))?;
     let settings = Config::load()?.laser;
     let monitors = chosen(Capturer::connect()?.monitors(), settings.screens);
     let names: Vec<String> = monitors

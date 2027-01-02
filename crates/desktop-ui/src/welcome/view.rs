@@ -9,14 +9,14 @@ use iced::{
 
 use super::state::{Check, Choice, Input, Welcome};
 use crate::{
-    theme::{BOLD, INK, MUTED, PENDING, SIGNAL, faded, size, styles},
+    theme::{BOLD, INK, MUTED, PENDING, faded, signal, size, styles},
     widgets::panel::{framed, header, hint, rule, vertical_rule},
 };
 
 pub fn view(welcome: &Welcome) -> Element<'_, Input> {
     let total = welcome.checks.len();
     let intro = column![
-        text("WELCOME").font(BOLD).size(size::SMALL).color(SIGNAL),
+        text("WELCOME").font(BOLD).size(size::SMALL).color(signal()),
         text("Your toolbox is ready.").font(BOLD).size(40),
         text(
             "Seized Desktop replaces the small programs you reach for every day: screenshots, recording, \

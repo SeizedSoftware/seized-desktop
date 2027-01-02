@@ -12,7 +12,9 @@ mod control;
 mod convert;
 mod disk;
 mod error;
+mod helper;
 mod input;
+mod lock;
 mod meters;
 mod notes;
 mod ocr;
@@ -23,9 +25,12 @@ mod recall;
 mod scan;
 mod secret;
 mod send;
+mod session;
 mod shelf;
+mod shell;
 mod single;
 mod stitch;
+mod sync;
 mod timers;
 mod trash;
 
@@ -45,6 +50,9 @@ fn main() -> ExitCode {
                 | Command::Clipboard {
                     action: Some(ClipboardAction::Watch)
                 }
+                | Command::ServeShell
+                | Command::Session { .. }
+                | Command::LockScreen
         )
     );
     match commands::run(cli) {

@@ -19,7 +19,7 @@ use super::{
     timeline::{BELOW, Cropper, RULER, SIDE, TILES, Timeline},
 };
 use crate::{
-    theme::{BOLD, INK, MUTED, SIGNAL, faded, size, styles},
+    theme::{BOLD, INK, MUTED, faded, signal, size, styles},
     widgets::{
         motion,
         panel::{framed_open, hint, rule, vertical_rule},
@@ -60,7 +60,7 @@ fn top(editor: &Editor) -> Element<'_, Input> {
         text("SEIZED DESKTOP")
             .font(BOLD)
             .size(size::ITEM)
-            .color(SIGNAL),
+            .color(signal()),
         text("VIDEO EDITOR").size(size::SMALL).color(MUTED),
     ]
     .spacing(2)
@@ -259,7 +259,10 @@ fn side(editor: &Editor) -> Element<'_, Input> {
     let output = column![
         heading("WRITE"),
         row![
-            text(clock(editor.kept())).font(BOLD).size(34).color(SIGNAL),
+            text(clock(editor.kept()))
+                .font(BOLD)
+                .size(34)
+                .color(signal()),
             text("long").color(MUTED),
         ]
         .spacing(10)
@@ -287,7 +290,7 @@ fn part_row<'a>(index: usize, part: Part, current: bool) -> Element<'a, Input> {
     let state = if part.kept {
         text("kept").size(size::SMALL).color(MUTED)
     } else {
-        text("left out").size(size::SMALL).color(SIGNAL)
+        text("left out").size(size::SMALL).color(signal())
     };
     let marker = container(space())
         .width(3)
@@ -298,7 +301,7 @@ fn part_row<'a>(index: usize, part: Part, current: bool) -> Element<'a, Input> {
             marker,
             text(format!("{:02}", index + 1))
                 .size(size::SMALL)
-                .color(SIGNAL),
+                .color(signal()),
             column![
                 text(format!("{} to {}", clock(part.from), clock(part.to))).color(color),
                 text(format!("{} long", clock(part.to - part.from)))
@@ -402,7 +405,7 @@ fn footer(editor: &Editor) -> Element<'_, Input> {
     ]
     .spacing(22);
     let (message, color) = match &editor.problem {
-        Some(problem) => (problem.clone(), SIGNAL),
+        Some(problem) => (problem.clone(), signal()),
         None if editor.loaded() < 1.0 => {
             (format!("Reading {:.0}%", editor.loaded() * 100.0), MUTED)
         }

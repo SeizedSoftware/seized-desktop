@@ -8,7 +8,7 @@ use iced::{
 
 use super::state::{Crop, Editor, Input, clock};
 use crate::{
-    theme::{INK, MUTED, PANEL, SIGNAL, faded},
+    theme::{INK, MUTED, PANEL, faded, signal},
     widgets::draw,
 };
 
@@ -188,10 +188,10 @@ fn left_out(frame: &mut Frame, corner: Point, size: Size) {
     frame.stroke(
         &stripes,
         canvas::Stroke::default()
-            .with_color(faded(SIGNAL, 0.45))
+            .with_color(faded(signal(), 0.45))
             .with_width(1.5),
     );
-    draw::outline(frame, corner, size, faded(SIGNAL, 0.5), 1.0);
+    draw::outline(frame, corner, size, faded(signal(), 0.5), 1.0);
 }
 
 /// Where the video was split: a line with a small diamond above it.
@@ -200,7 +200,7 @@ fn split(frame: &mut Frame, x: f32, top: f32) {
         frame,
         Point::new(x, top),
         Point::new(x, top + TILES),
-        SIGNAL,
+        signal(),
         2.0,
     );
     let diamond = Path::new(|path| {
@@ -210,7 +210,7 @@ fn split(frame: &mut Frame, x: f32, top: f32) {
         path.line_to(Point::new(x - 5.0, top - 4.0));
         path.close();
     });
-    frame.fill(&diamond, SIGNAL);
+    frame.fill(&diamond, signal());
 }
 
 fn playhead(frame: &mut Frame, x: f32) {
@@ -312,7 +312,7 @@ impl canvas::Program<Input> for Cropper<'_> {
         let mut frame = Frame::new(renderer, bounds.size());
         let picture = self.picture(bounds.size());
         let color = if self.0.cropping {
-            SIGNAL
+            signal()
         } else {
             faded(INK, 0.35)
         };
@@ -335,7 +335,7 @@ impl canvas::Program<Input> for Cropper<'_> {
                     ..Color::BLACK
                 },
             );
-            draw::outline(&mut frame, hole.position(), hole.size(), SIGNAL, 2.0);
+            draw::outline(&mut frame, hole.position(), hole.size(), signal(), 2.0);
             if self.0.cropping {
                 // Thirds, to help place it.
                 for third in [1.0 / 3.0, 2.0 / 3.0] {

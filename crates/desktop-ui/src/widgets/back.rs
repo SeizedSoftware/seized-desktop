@@ -4,7 +4,10 @@
 //! closes and the menu opens again. A window says so through [`take`], and
 //! only when the menu offered it with [`offer`].
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{
+    OnceLock,
+    atomic::{AtomicBool, Ordering},
+};
 
 use iced::{
     Alignment::Center,
@@ -21,6 +24,7 @@ use crate::theme::{BOLD, INK, MUTED, faded, size};
 
 static OFFERED: AtomicBool = AtomicBool::new(false);
 static ASKED: AtomicBool = AtomicBool::new(false);
+static TOLD: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
 
 /// Whether the windows from now on came from the menu, and may go back to it.
 /// A new offer forgets an old answer; taking the offer back keeps it for
@@ -43,9 +47,19 @@ pub fn take() -> bool {
 
 /// Asks to go back, as the bar does.
 pub fn ask() {
-    if is_offered() {
-        ASKED.store(true, Ordering::Relaxed);
+    if is_offered()
+        && !ASKED.swap(true, Ordering::Relaxed)
+        && let Some(told) = TOLD.get()
+    {
+        told();
     }
+}
+
+/// Runs `told` when the user asks to go back, while the window is still
+/// there. The menu can get ready behind it.
+pub fn when_asked(told: impl Fn() + Send + Sync + 'static) {
+    // There is one menu to go back to.
+    let _ = TOLD.set(Box::new(told));
 }
 
 /// The bar at the top of a window opened from the menu: a way back that a

@@ -11,7 +11,7 @@ use iced::{
 
 use super::state::{Converter, Format, Input, Phase, Quality, Row, Scale};
 use crate::{
-    theme::{BOLD, INK, MUTED, PENDING, SIGNAL, size, styles},
+    theme::{BOLD, INK, MUTED, PENDING, signal, size, styles},
     widgets::panel::{framed, header, hint, rule, vertical_rule},
 };
 
@@ -68,7 +68,7 @@ fn picture(one: &Row) -> Element<'_, Input> {
     };
     let (result, color) = match &one.result {
         None => (String::new(), MUTED),
-        Some(Ok(bytes)) => (files::size(*bytes), SIGNAL),
+        Some(Ok(bytes)) => (files::size(*bytes), signal()),
         Some(Err(problem)) => (problem.clone(), PENDING),
     };
     row![

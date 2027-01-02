@@ -24,8 +24,7 @@ impl Target {
 
     /// What follows `seized-desktop` on the command line. Empty for the menu.
     pub fn arguments(self) -> &'static str {
-        let arguments = self.command().strip_prefix("seized-desktop ");
-        arguments.unwrap_or_default()
+        self.tool().map_or("", Tool::slug)
     }
 
     pub fn command(self) -> &'static str {
@@ -269,6 +268,7 @@ mod tests {
                 "timer",
                 "laser",
                 "monitor",
+                "desktop",
                 "settings",
             ]
         );

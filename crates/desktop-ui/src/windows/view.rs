@@ -10,7 +10,7 @@ use iced::{
 
 use super::state::{Chooser, Input, Shown};
 use crate::{
-    theme::{BOLD, INK, MUTED, SIGNAL, faded, size, styles},
+    theme::{BOLD, INK, MUTED, faded, signal, size, styles},
     widgets::panel::{framed, hint, rule},
 };
 
@@ -19,7 +19,7 @@ pub fn view(chooser: &Chooser) -> Element<'_, Input> {
         text("CAPTURE WINDOW")
             .font(BOLD)
             .size(size::BODY)
-            .color(SIGNAL),
+            .color(signal()),
         text("Choose the window for the screenshot")
             .size(size::SMALL)
             .color(MUTED),
@@ -79,7 +79,7 @@ fn card(shown: &Shown, index: usize, lit: f32) -> Element<'_, Input> {
     let number = text(format!("{}", index + 1))
         .font(BOLD)
         .size(size::SMALL)
-        .color(mix(MUTED, SIGNAL, lit));
+        .color(mix(MUTED, signal(), lit));
     let label = row![
         number,
         column![
@@ -106,7 +106,7 @@ fn card(shown: &Shown, index: usize, lit: f32) -> Element<'_, Input> {
     let bar = container(space())
         .width(Fill)
         .height(2)
-        .style(move |_: &iced::Theme| container::background(faded(SIGNAL, lit)));
+        .style(move |_: &iced::Theme| container::background(faded(signal(), lit)));
     mouse_area(
         button(column![content, bar])
             .on_press(Input::Pick(index))

@@ -25,7 +25,6 @@ use iced::{
 };
 use iced_layershell::{
     application,
-    reexport::{Anchor, KeyboardInteractivity, Layer},
     settings::{LayerShellSettings, Settings, StartMode},
     to_layer_message,
 };
@@ -88,6 +87,7 @@ pub fn edit(
     let start_mode = monitor.map_or(StartMode::Active, |monitor| {
         StartMode::TargetScreen(monitor.name.clone())
     });
+    let settings = crate::window::settings();
     let outcome = Arc::new(Mutex::new(None));
     let finished = Arc::clone(&outcome);
 
@@ -144,20 +144,11 @@ pub fn edit(
         ])
     })
     .settings(Settings {
-        id: Some("software.seized.desktop".to_owned()),
-        fonts: theme::fonts(),
-        default_font: theme::FONT,
-        default_text_size: theme::size::BODY.into(),
-        antialiasing: true,
         layer_settings: LayerShellSettings {
-            anchor: Anchor::all(),
-            layer: Layer::Overlay,
-            exclusive_zone: -1,
-            keyboard_interactivity: KeyboardInteractivity::Exclusive,
             start_mode,
-            ..LayerShellSettings::default()
+            ..settings.layer_settings
         },
-        ..Settings::default()
+        ..settings
     })
     .run()?;
 

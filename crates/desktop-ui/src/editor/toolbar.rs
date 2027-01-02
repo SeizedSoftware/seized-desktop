@@ -19,7 +19,7 @@ use super::{
     state::{Action, Editor, Input},
 };
 use crate::Finish;
-use crate::theme::{BOLD, INK, MUTED, PENDING, SIGNAL, size, styles};
+use crate::theme::{BOLD, INK, MUTED, PENDING, signal, size, styles};
 
 pub fn toolbar(editor: &Editor) -> Element<'_, Input> {
     let tools = row(Tool::ALL.map(|tool| tool_button(tool, tool == editor.tool()))).spacing(4);
@@ -245,7 +245,7 @@ impl<Message> canvas::Program<Message> for Icon {
         _: mouse::Cursor,
     ) -> Vec<Geometry> {
         let mut frame = Frame::new(renderer, bounds.size());
-        let ink = if self.selected { SIGNAL } else { INK };
+        let ink = if self.selected { signal() } else { INK };
         let [red, green, blue, _] = ink.into_rgba8();
         let style = Style {
             color: Rgba(red, green, blue, 255),

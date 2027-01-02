@@ -7,16 +7,25 @@ use std::{
     os::unix::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
+    time::SystemTime,
 };
 
-use desktop_core::search::App;
+use desktop_core::{
+    desk::{Icon, Program},
+    search::App,
+};
 use directories::BaseDirs;
+
+use crate::helper;
 
 /// For programs without a window of their own.
 const TERMINAL: [&str; 2] = ["x-terminal-emulator", "-e"];
 
 pub struct Installed {
     app: App,
+    icon: Option<String>,
+    /// What its windows call themselves.
+    window: Option<String>,
     command: Vec<String>,
     folder: Option<PathBuf>,
     needs_terminal: bool,
@@ -66,7 +75,29 @@ pub fn start(installed: &[Installed], id: &str) -> io::Result<()> {
     if let Some(folder) = found.folder.clone().or_else(home) {
         command.current_dir(folder);
     }
-    command.spawn().map(drop)
+    // The shell that starts it stays.
+    command.spawn().map(helper::forget)
+}
+
+/// As the shell shows them, each with the picture that `find` finds.
+pub fn programs(installed: &[Installed], find: impl Fn(Icon) -> Icon) -> Vec<Program> {
+    let programs = installed.iter().map(|one| Program {
+        id: one.app.id.clone(),
+        name: one.app.name.clone(),
+        icon: one
+            .icon
+            .clone()
+            .map_or(Icon::None, |name| find(Icon::Named(name))),
+        window: one.window.clone(),
+    });
+    programs.collect()
+}
+
+/// When the folders with programs last changed: another answer means that
+/// programs came or went.
+pub fn changed() -> Vec<Option<SystemTime>> {
+    let changed = |folder: PathBuf| fs::metadata(folder).ok()?.modified().ok();
+    folders().into_iter().map(changed).collect()
 }
 
 fn home() -> Option<PathBuf> {
@@ -149,6 +180,8 @@ fn read(id: &str, content: &str) -> Option<Installed> {
             comment: unescape(get("Comment").or(get("GenericName")).unwrap_or_default()),
             keywords: words("Keywords").chain(words("GenericName")).collect(),
         },
+        icon: get("Icon").map(unescape),
+        window: get("StartupWMClass").map(unescape),
         command,
         folder: get("Path").map(PathBuf::from),
         needs_terminal: is_true("Terminal"),

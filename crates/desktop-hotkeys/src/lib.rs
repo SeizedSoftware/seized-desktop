@@ -10,11 +10,14 @@ mod error;
 
 use std::{
     fs,
-    io::{ErrorKind, Write},
+    io::ErrorKind,
     path::{Path, PathBuf},
 };
 
-use desktop_core::hotkey::{Hotkey, HotkeyStore, Target};
+use desktop_core::{
+    files::replace,
+    hotkey::{Hotkey, HotkeyStore, Target},
+};
 use directories::BaseDirs;
 
 use self::document::Document;
@@ -164,36 +167,10 @@ fn read(path: &Path) -> Result<Document, HotkeyStoreError> {
 }
 
 fn write(path: &Path, document: &Document) -> Result<(), HotkeyStoreError> {
-    replace(path, document.text()).map_err(|source| HotkeyStoreError::Write {
+    replace(path, document.text().as_bytes()).map_err(|source| HotkeyStoreError::Write {
         path: path.to_path_buf(),
         source,
     })
-}
-
-/// Swaps the file in one step, so COSMIC never reads half of it and a crash
-/// cannot lose the user's shortcuts.
-fn replace(path: &Path, text: &str) -> std::io::Result<()> {
-    let folder = path.parent().unwrap_or(Path::new("."));
-    fs::create_dir_all(folder)?;
-    // COSMIC skips files with this name while watching the folder.
-    let temporary = folder.join(format!(
-        ".atomicwrite-seized-desktop-{}",
-        std::process::id()
-    ));
-    let result = (|| {
-        let mut file = fs::File::create(&temporary)?;
-        if let Ok(existing) = fs::metadata(path) {
-            file.set_permissions(existing.permissions())?;
-        }
-        file.write_all(text.as_bytes())?;
-        file.sync_all()?;
-        fs::rename(&temporary, path)
-    })();
-    if result.is_err() {
-        // Best effort: the error that matters is the first one.
-        let _ = fs::remove_file(&temporary);
-    }
-    result
 }
 
 #[cfg(test)]

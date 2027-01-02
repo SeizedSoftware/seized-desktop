@@ -2,26 +2,53 @@
 //! and stops a recording.
 
 use std::{
-    io,
+    io::{self, BufRead, BufReader, Read, Write},
     os::unix::net::{UnixListener, UnixStream},
     path::PathBuf,
+    time::Duration,
 };
 
 use crate::error::Error;
 
+/// Longer messages are not ours.
+const LONGEST: u64 = 256;
+/// Whoever connects says its line at once.
+const PATIENCE: Duration = Duration::from_millis(200);
+
 /// Tells it to the Seized Desktop that listens under this name. Returns whether there
 /// was one.
-pub fn send(name: &str) -> bool {
-    // Connecting is the whole message.
-    UnixStream::connect(path(name)).is_ok()
+pub fn send(name: &str, words: &str) -> bool {
+    connect(name, words).is_ok()
 }
 
-/// Waits for [`send`] while this is alive.
+/// The same, and waits until the other has done it, but no longer than
+/// `patience`.
+pub fn ask(name: &str, words: &str, patience: Duration) -> bool {
+    let Ok(mut stream) = connect(name, words) else {
+        return false;
+    };
+    // It answers by closing its end.
+    let _ = stream.set_read_timeout(Some(patience));
+    let _ = stream.read(&mut [0]);
+    true
+}
+
+fn connect(name: &str, words: &str) -> io::Result<UnixStream> {
+    let mut stream = UnixStream::connect(path(name))?;
+    // It was heard already if the other does not wait for words.
+    let _ = writeln!(stream, "{words}");
+    Ok(stream)
+}
+
+/// The one who asked waits until this is dropped.
+pub struct Asker(#[expect(dead_code, reason = "only open or closed")] UnixStream);
+
+/// Waits for [`send`] and [`ask`] while this is alive.
 pub struct Listener(PathBuf);
 
 impl Listener {
     /// Only for who is sure to be the only one with this name.
-    pub fn start(name: &str, heard: impl Fn() + Send + 'static) -> Result<Self, Error> {
+    pub fn start(name: &str, heard: impl Fn(&str, Asker) + Send + 'static) -> Result<Self, Error> {
         let path = path(name);
         // What a crash left behind.
         match std::fs::remove_file(&path) {
@@ -32,8 +59,13 @@ impl Listener {
         }
         let listener = UnixListener::bind(&path).map_err(Error::Control)?;
         std::thread::spawn(move || {
-            while listener.accept().is_ok() {
-                heard();
+            while let Ok((stream, _)) = listener.accept() {
+                let mut line = String::new();
+                let _ = stream.set_read_timeout(Some(PATIENCE));
+                // One that says nothing still wants something: what, its
+                // connecting tells.
+                let _ = BufReader::new((&stream).take(LONGEST)).read_line(&mut line);
+                heard(line.trim(), Asker(stream));
             }
         });
         Ok(Self(path))

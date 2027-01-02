@@ -13,7 +13,7 @@ use super::{
     viewport::Viewport,
 };
 use crate::{
-    theme::{INK, PANEL, SIGNAL, faded},
+    theme::{INK, PANEL, faded, signal},
     widgets::draw,
 };
 
@@ -99,7 +99,7 @@ impl canvas::Program<Input> for Paper<'_> {
             for handle in handles.unwrap_or_default() {
                 let corner = self.viewport.to_screen(handle) - Vector::new(5.0, 5.0);
                 let size = Size::new(10.0, 10.0);
-                frame.fill_rectangle(corner, size, SIGNAL);
+                frame.fill_rectangle(corner, size, signal());
                 draw::outline(&mut frame, corner, size, PANEL, 1.5);
             }
         }
@@ -173,7 +173,7 @@ impl Paper<'_> {
             faded(PANEL, 0.82),
         );
         let arm = (size.width.min(size.height) / 3.0).min(18.0);
-        draw::corners(frame, corner, size, arm, SIGNAL, 3.0);
+        draw::corners(frame, corner, size, arm, signal(), 3.0);
     }
 }
 

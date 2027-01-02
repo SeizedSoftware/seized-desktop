@@ -11,12 +11,49 @@ use desktop_core::{Hotkey, Target, ToolId};
 pub struct Cli {
     #[command(subcommand)]
     pub command: Option<Command>,
+    /// The tool that the menu of the shell started, to go back to it
+    #[arg(long, global = true, hide = true, value_name = "TOOL")]
+    pub from_menu: Option<String>,
 }
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Open the toolbox (the default)
     Menu,
+    /// Replace COSMIC's panel and dock for now. `on` also does so at each login
+    Shell {
+        #[arg(value_enum)]
+        switch: Option<ShellSwitch>,
+    },
+    /// Arrange the bar, the wallpaper, the theme and the widgets
+    Desktop,
+    /// Lock the screen with our own lock screen
+    #[command(name = crate::lock::LOCK_COMMAND)]
+    Lock,
+    #[command(name = crate::lock::SCREEN_COMMAND, hide = true)]
+    LockScreen,
+    /// Bring notes, snippets, tools and setups to your other computers now
+    Sync,
+    /// Keep the whole arrangement under a name, or use one you kept
+    Setup {
+        #[command(subcommand)]
+        action: Option<SetupAction>,
+    },
+    #[command(name = crate::shell::watch::WATCH_COMMAND, hide = true)]
+    WatchShell,
+    #[command(name = crate::shell::watch::SERVE_COMMAND, hide = true)]
+    ServeShell,
+    #[command(name = crate::shell::watch::PANEL_COMMAND, hide = true)]
+    GivePanelBack,
+    /// Start a whole desktop session, as the login screen does
+    Session {
+        /// Print the entry for the login screen instead
+        #[arg(long)]
+        entry: bool,
+    },
+    /// Show a short message
+    #[command(hide = true)]
+    Say { words: String },
     /// Take a screenshot
     Shot {
         #[command(subcommand)]
@@ -180,6 +217,7 @@ pub enum HotkeyTarget {
     SystemMonitor,
     SendFiles,
     Timer,
+    Desktop,
     Settings,
 }
 
@@ -206,6 +244,7 @@ impl From<HotkeyTarget> for Target {
             HotkeyTarget::DiskSpace => Self::Tool(ToolId::DiskSpace),
             HotkeyTarget::SystemMonitor => Self::Tool(ToolId::SystemMonitor),
             HotkeyTarget::SendFiles => Self::Tool(ToolId::SendFiles),
+            HotkeyTarget::Desktop => Self::Tool(ToolId::Desktop),
             HotkeyTarget::Settings => Self::Tool(ToolId::Settings),
             HotkeyTarget::Timer => Self::Tool(ToolId::Timer),
             HotkeyTarget::Clipboard => Self::Tool(ToolId::ClipboardHistory),
@@ -268,6 +307,26 @@ pub struct RecordArgs {
 pub enum LaserSwitch {
     On,
     Off,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum ShellSwitch {
+    /// Now and at each login
+    On,
+    /// Stop it, and put COSMIC's panel and dock back
+    Off,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum SetupAction {
+    /// The names (the default)
+    List,
+    /// Change to this one
+    Use { name: String },
+    /// Keep what there is now under this name
+    Save { name: String },
+    /// Delete this one
+    Remove { name: String },
 }
 
 #[derive(Debug, Args)]

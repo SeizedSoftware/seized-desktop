@@ -3,6 +3,8 @@
 //! To add a tool, add a [`ToolId`], describe it in [`ALL`], and handle the id
 //! in the `seized-desktop` binary. The compiler points out the places that need it.
 
+use serde::{Deserialize, Serialize};
+
 /// Names a tool. The binary turns an id into an action.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ToolId {
@@ -29,11 +31,36 @@ pub enum ToolId {
     DiskSpace,
     SystemMonitor,
     SendFiles,
+    Desktop,
     Settings,
 }
 
+impl ToolId {
+    /// Whether it opens a window over the whole screen. The others work with
+    /// what is on the screen, so nothing of ours may be in the way.
+    pub fn covers_the_screen(self) -> bool {
+        matches!(
+            self,
+            Self::Catalogue
+                | Self::ClipboardHistory
+                | Self::ConvertPictures
+                | Self::Desktop
+                | Self::DiskSpace
+                | Self::EditVideo
+                | Self::Emoji
+                | Self::QuickNotes
+                | Self::SendFiles
+                | Self::Settings
+                | Self::Snippets
+                | Self::SystemMonitor
+                | Self::Timer
+        )
+    }
+}
+
 /// The part of the toolbox a tool belongs to, by what it does.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Module {
     Screenshots,
     Screen,
@@ -105,6 +132,12 @@ pub struct Tool {
 }
 
 impl Tool {
+    /// Names the tool in files: what follows `seized-desktop` in its command.
+    pub fn slug(&self) -> &'static str {
+        let arguments = self.command.strip_prefix("seized-desktop ");
+        arguments.unwrap_or_default()
+    }
+
     pub fn is_ready(&self) -> bool {
         self.status == Status::Ready
     }
@@ -388,6 +421,28 @@ pub const ALL: &[Tool] = &[
         keywords: &[
             "cpu", "memory", "ram", "gpu", "network", "process", "kill", "task", "manager",
             "awake", "caffeine",
+        ],
+        status: Status::Ready,
+    },
+    Tool {
+        id: ToolId::Desktop,
+        module: Module::Assist,
+        name: "Your desktop",
+        summary: "The bar, wallpaper, theme, accent, tiling and widgets, with a preview. Keeps whole setups by name.",
+        command: "seized-desktop desktop",
+        keywords: &[
+            "shell",
+            "bar",
+            "panel",
+            "dock",
+            "taskbar",
+            "wallpaper",
+            "theme",
+            "accent",
+            "tiling",
+            "widgets",
+            "setup",
+            "customize",
         ],
         status: Status::Ready,
     },

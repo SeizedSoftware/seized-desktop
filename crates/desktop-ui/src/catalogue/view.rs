@@ -17,7 +17,7 @@ use super::{
     state::{Catalogue, Choice, Filter, Input, STEP},
 };
 use crate::{
-    theme::{BOLD, FONT, INK, MUTED, PENDING, SIGNAL, size, styles},
+    theme::{BOLD, FONT, INK, MUTED, PENDING, signal, size, styles},
     widgets::panel::{framed, hint, rule, vertical_rule},
 };
 
@@ -56,7 +56,7 @@ fn prompt(catalogue: &Catalogue) -> Element<'_, Input> {
     };
     let sign = if catalogue.labels.is_some() { "#" } else { ">" };
     row![
-        text(sign).font(BOLD).size(size::PROMPT).color(SIGNAL),
+        text(sign).font(BOLD).size(size::PROMPT).color(signal()),
         field.size(size::PROMPT).padding(0).style(styles::prompt),
     ]
     .spacing(16)

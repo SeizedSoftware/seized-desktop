@@ -38,11 +38,15 @@ impl Folder {
         Ok(folder)
     }
 
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
+
     fn deleted(&self) -> PathBuf {
         self.0.join("deleted")
     }
 
-    fn path(&self, id: &str) -> PathBuf {
+    fn note(&self, id: &str) -> PathBuf {
         self.0.join(format!("{id}.{EXTENSION}"))
     }
 
@@ -67,7 +71,7 @@ impl Folder {
 
     fn write(&self, id: Option<&str>, text: &str) -> io::Result<String> {
         let path = match id {
-            Some(id) => self.path(id),
+            Some(id) => self.note(id),
             None => file::unused_path(&self.0, "Note", EXTENSION),
         };
         // Renamed when complete, so a crash cannot leave half a note.
@@ -107,12 +111,12 @@ impl NoteStore for Folder {
     }
 
     fn delete(&mut self, id: &str) -> Result<(), String> {
-        fs::rename(self.path(id), self.deleted_path(id))
+        fs::rename(self.note(id), self.deleted_path(id))
             .map_err(|error| format!("This note could not be deleted: {error}"))
     }
 
     fn restore(&mut self, id: &str) -> Result<(), String> {
-        fs::rename(self.deleted_path(id), self.path(id))
+        fs::rename(self.deleted_path(id), self.note(id))
             .map_err(|error| format!("This note could not be brought back: {error}"))
     }
 }

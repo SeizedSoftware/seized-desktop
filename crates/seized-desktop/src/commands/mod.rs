@@ -5,11 +5,12 @@ mod clipboard;
 mod color;
 mod convert;
 mod delivery;
+pub mod desktop;
 mod edit;
 mod emoji;
-mod hotkey;
+pub mod hotkey;
 mod laser;
-mod menu;
+pub mod menu;
 mod mine;
 mod monitor;
 mod monitors;
@@ -20,6 +21,7 @@ mod ruler;
 mod scroll;
 mod send;
 mod settings;
+mod shell;
 mod shot;
 mod space;
 mod text;
@@ -27,7 +29,7 @@ mod timer;
 mod video;
 mod welcome;
 
-use desktop_core::note::NoteKind;
+use desktop_core::{note::NoteKind, shell::ShellConfig};
 
 use crate::{
     cli::{Cli, Command, ShotTarget},
@@ -38,6 +40,31 @@ use crate::{
 
 pub fn run(cli: Cli) -> Result<(), Error> {
     let command = cli.command.unwrap_or(Command::Menu);
+    // The menu of the shell started it, and gets to hear how it goes.
+    if let Some(slug) = cli.from_menu.as_deref().and_then(crate::shell::slug) {
+        crate::shell::belong_to_menu(slug);
+        let result = start(command);
+        crate::shell::left_tool(slug);
+        return result;
+    }
+    // The shell has a menu of its own, which is there sooner.
+    if matches!(command, Command::Menu) && menu::open_in_shell() {
+        return Ok(());
+    }
+    start(command)
+}
+
+fn sync() -> Result<(), Error> {
+    match crate::sync::now()? {
+        Some(done) => println!("{done}"),
+        None => println!("Pick a folder under Sync in the settings first"),
+    }
+    Ok(())
+}
+
+fn start(command: Command) -> Result<(), Error> {
+    // A file with a mistake in it is no reason not to start.
+    desktop_ui::shell::wear(&ShellConfig::load().unwrap_or_default().look);
     let opens_overlay = matches!(
         &command,
         Command::Menu
@@ -50,6 +77,7 @@ pub fn run(cli: Cli) -> Result<(), Error> {
             | Command::Qr(_)
             | Command::Ruler(_)
             | Command::Settings
+            | Command::Desktop
             | Command::Catalogue
             | Command::Video { .. }
             | Command::Convert { .. }
@@ -72,6 +100,16 @@ pub fn run(cli: Cli) -> Result<(), Error> {
     }
     match command {
         Command::Menu => menu::run(overlay),
+        Command::Shell { switch } => shell::run(switch),
+        Command::WatchShell => crate::shell::watch::run(),
+        Command::ServeShell => crate::shell::watch::serve_watched(),
+        Command::GivePanelBack => crate::shell::watch::give_panel_back(),
+        Command::Session { entry: false } => crate::session::run(),
+        Command::Session { entry: true } => {
+            print!("{}", crate::session::entry()?);
+            Ok(())
+        }
+        Command::Say { words } => crate::shell::say(&words),
         Command::Record(args) => record::run(args, overlay),
         Command::Shot { target } => match target {
             ShotTarget::Screen(args) => shot::screen(args),
@@ -86,6 +124,11 @@ pub fn run(cli: Cli) -> Result<(), Error> {
         Command::Emoji => emoji::run(overlay),
         Command::Laser { switch } => laser::run(switch),
         Command::Settings => settings::run(),
+        Command::Desktop => desktop::run(),
+        Command::Lock => crate::lock::run(),
+        Command::LockScreen => crate::lock::show(),
+        Command::Sync => sync(),
+        Command::Setup { action } => desktop::setup(action),
         Command::Catalogue => catalogue::run(overlay),
         Command::Ruler(args) => ruler::run(&args, overlay),
         Command::Qr(args) => qr::run(&args, overlay),

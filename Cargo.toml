@@ -17,15 +17,18 @@ desktop-core = { path = "crates/desktop-core" }
 desktop-history = { path = "crates/desktop-history" }
 desktop-hotkeys = { path = "crates/desktop-hotkeys" }
 desktop-record = { path = "crates/desktop-record" }
+desktop-shell = { path = "crates/desktop-shell" }
 desktop-ui = { path = "crates/desktop-ui" }
 
 clap = { version = "4.6", features = ["derive"] }
 directories = "6"
 gif = "0.14"
-iced = { version = "0.14", default-features = false, features = ["advanced", "canvas", "image-without-codecs", "wgpu", "tiny-skia", "web-colors", "smol", "wayland"] }
+iced = { version = "0.14", default-features = false, features = ["advanced", "canvas", "image-without-codecs", "svg", "wgpu", "tiny-skia", "web-colors", "smol", "wayland"] }
 iced_layershell = { version = "0.19.1", default-features = false }
+iced_sessionlock = { version = "0.19.1", default-features = false }
 image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "webp"] }
 jiff = "0.2"
+nonstick = { version = "0.1.2", default-features = false, features = ["link"] }
 png = "0.18"
 qrcode = { version = "0.14", default-features = false }
 ron = "0.12"
@@ -34,14 +37,18 @@ rustix = { version = "1", features = ["event", "fs", "net", "param", "process", 
 serde_json = "1"
 serde = { version = "1", features = ["derive"] }
 smithay-client-toolkit = { version = "0.21.1", default-features = false }
+signal-hook = "0.4"
 thiserror = "2"
 tiny-skia = { version = "0.11", default-features = false, features = ["std", "simd"] }
 toml = "1"
 toml_edit = "0.25"
 ttf-parser = "0.25"
+wayland-backend = "0.3"
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+wayland-scanner = "0.31"
 wl-clipboard-rs = "0.9.5"
+zbus = "5"
 
 [workspace.lints.rust]
 unsafe_code = "deny"

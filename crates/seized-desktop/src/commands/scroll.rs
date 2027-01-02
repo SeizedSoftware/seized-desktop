@@ -27,7 +27,7 @@ const SCROLLING: &str = "seized-desktop-scroll";
 /// Follows a region while the user scrolls, and makes one tall picture of it.
 /// Running it again ends that, as the button does.
 pub fn run(args: RegionArgs, overlay: Option<Lock>) -> Result<(), Error> {
-    if signal::send(SCROLLING) {
+    if signal::send(SCROLLING, "stop") {
         return Ok(());
     }
     let delivery = Delivery::plan(args.destination)?;
@@ -49,7 +49,7 @@ fn follow(monitor: &Monitor, area: Area) -> Result<Frame, Error> {
     let control = Control::default();
     let _listener = signal::Listener::start(SCROLLING, {
         let control = control.clone();
-        move || control.stop()
+        move |_, _| control.stop()
     })?;
     let status = Arc::new(Mutex::new("scroll down".to_owned()));
     let mut stream = Capturer::connect()?.stream(&monitor.name, area, false)?;

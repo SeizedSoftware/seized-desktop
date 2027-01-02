@@ -1,6 +1,10 @@
 //! Files on the computer, for a window to choose from.
 
-use std::path::{Path, PathBuf};
+use std::{
+    fs,
+    io::{self, Write},
+    path::{Path, PathBuf},
+};
 
 /// What a window lets the user choose.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,6 +55,32 @@ pub trait Files: Send + Sync {
     /// The folders in a folder and the files that are accepted, in the order to
     /// show them. Or why it cannot be read.
     fn list(&self, folder: &Path, kind: FileKind) -> Result<Vec<Entry>, String>;
+}
+
+/// Writes a whole file in one step, so nobody reads half of it and a crash
+/// cannot lose what was there. Keeps its permissions, and writes to the file
+/// itself when `path` is a link to it.
+pub fn replace(path: &Path, content: &[u8]) -> io::Result<()> {
+    let path = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    let folder = path.parent().unwrap_or(Path::new("."));
+    fs::create_dir_all(folder)?;
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    // COSMIC skips files with this name while it watches a folder.
+    let unfinished = folder.join(format!(".atomicwrite-{name}-{}", std::process::id()));
+    let result = (|| {
+        let mut file = fs::File::create(&unfinished)?;
+        if let Ok(existing) = fs::metadata(&path) {
+            file.set_permissions(existing.permissions())?;
+        }
+        file.write_all(content)?;
+        file.sync_all()?;
+        fs::rename(&unfinished, &path)
+    })();
+    if result.is_err() {
+        // Best effort: the error that matters is the first one.
+        let _ = fs::remove_file(&unfinished);
+    }
+    result
 }
 
 /// A size as people read it, such as `2.4 MB`.

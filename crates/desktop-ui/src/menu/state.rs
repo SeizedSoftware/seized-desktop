@@ -4,9 +4,10 @@
 use std::time::{Duration, Instant};
 
 use desktop_core::{
-    Hotkey, Module, Target, Tool, ToolId,
+    Hotkey, Module, ShellConfig, Target, Tool, ToolId,
     desktop::Monitor,
     search::{self, App, Entry},
+    shell::{Accent, Density},
 };
 use iced::keyboard::{self, key::Named};
 
@@ -21,14 +22,36 @@ pub const FRAME: Duration = Duration::from_millis(16);
 const PREVIEW_PLAYS: Duration = Duration::from_secs(8);
 const KEYS: (f32, f32) = (70.0, 70.0);
 const POINTER: (f32, f32) = (30.0, 30.0);
+/// The pinned tools and every section.
+const GROUPS: usize = Module::ALL.len() + 1;
+/// The place of the pinned tools among the groups.
+pub const PINNED: usize = 0;
+/// How many changes can be undone.
+const UNDO: usize = 50;
+
+/// Tools that stand together: those that are pinned, or a section.
+pub struct Group {
+    /// `None` for the pinned ones.
+    pub module: Option<Module>,
+    pub tools: Vec<&'static Tool>,
+}
+
+/// What the pointer drags while the home is arranged.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Grabbed {
+    Tool(&'static Tool),
+    /// One of the pinned tools, in its row.
+    Pin(&'static Tool),
+    Section(Module),
+}
 
 /// Everything in the menu that moves towards where it should be.
 pub struct Motion {
     /// Per section: which of its rows the highlight is at, as a fraction
     /// while it glides.
-    pub glide: [Spring; Module::ALL.len()],
+    pub glide: [Spring; GROUPS],
     /// Per section: how much it is lit, from 0 to 1.
-    pub presence: [Spring; Module::ALL.len()],
+    pub presence: [Spring; GROUPS],
     /// The highlight in the list of search results, by visible row.
     pub list: Spring,
     pub list_presence: Spring,
@@ -43,8 +66,8 @@ pub struct Motion {
 impl Motion {
     fn new() -> Self {
         Self {
-            glide: [Spring::glide(0.0); Module::ALL.len()],
-            presence: [Spring::hover(0.0); Module::ALL.len()],
+            glide: [Spring::glide(0.0); GROUPS],
+            presence: [Spring::hover(0.0); GROUPS],
             list: Spring::glide(0.0),
             list_presence: Spring::hover(0.0),
             preview: Spring::new(1.0, 28.0, 28.0),
@@ -127,12 +150,26 @@ pub enum Input {
     Record(Target),
     /// Any key press. The search field gets its keys by itself.
     Key(keyboard::Key, keyboard::Modifiers),
+    /// Starts arranging the home, or is done with it.
+    Arrange,
+    /// The pointer took hold of something, went over something with it, or let
+    /// go.
+    Grab(Grabbed),
+    Over(Grabbed),
+    /// With this it is over the row of pinned tools, or no longer.
+    OverPins(bool),
+    Drop,
+    Hide(&'static Tool),
+    Pin(&'static Tool),
+    Accent(Accent),
+    Density(Density),
+    Undo,
     /// The desktop's answer to [`Effect::Assign`] or [`Effect::Clear`].
     Stored(Target, Result<Option<Hotkey>, String>),
 }
 
 /// What the window has to do after an [`Input`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Effect {
     None,
     Close,
@@ -141,12 +178,23 @@ pub enum Effect {
     Clear(Target),
     /// Give the search field focus again.
     Focus,
+    /// The home was arranged in another way.
+    Save(Box<ShellConfig>),
 }
 
 pub struct Menu {
     pub monitors: Vec<Monitor>,
     pub query: String,
     pub results: Vec<Entry>,
+    pub config: ShellConfig,
+    /// The pinned tools, and then the sections in the user's order.
+    pub groups: Vec<Group>,
+    pub is_arranging: bool,
+    pub grabbed: Option<Grabbed>,
+    /// Whether what is dragged is over the pinned tools.
+    pub over_pins: bool,
+    /// How the home was before each change.
+    undo: Vec<ShellConfig>,
     apps: Vec<App>,
     list: Choice,
     pub recording: Option<Recording>,
@@ -158,12 +206,23 @@ pub struct Menu {
 }
 
 impl Menu {
-    pub fn new(monitors: Vec<Monitor>, hotkeys: Vec<(Target, Hotkey)>, apps: Vec<App>) -> Self {
+    pub fn new(
+        config: ShellConfig,
+        monitors: Vec<Monitor>,
+        hotkeys: Vec<(Target, Hotkey)>,
+        apps: Vec<App>,
+    ) -> Self {
         let now = Instant::now();
         let mut menu = Self {
             monitors,
             query: String::new(),
-            results: search::find("", &apps),
+            results: Vec::new(),
+            config,
+            groups: Vec::new(),
+            is_arranging: false,
+            grabbed: None,
+            over_pins: false,
+            undo: Vec::new(),
             apps,
             list: Choice::default(),
             recording: None,
@@ -173,21 +232,32 @@ impl Menu {
             selected_at: now,
             now,
         };
-        menu.aim(None);
+        menu.lay_out();
+        menu.select(menu.start(1));
         menu.motion.snap();
+        menu.motion.previous = None;
         menu
     }
 
     pub fn update(&mut self, input: Input) -> Effect {
         match input {
             Input::Search(query) => {
-                self.results = search::find(&query, &self.apps);
                 self.query = query;
-                self.select(0);
+                if self.is_browsing() {
+                    self.lay_out();
+                    self.select(self.start(1));
+                } else {
+                    self.results = search::find(&self.query, &self.apps);
+                    self.select(0);
+                }
             }
             Input::Next => {
                 self.motion.by_keys = true;
-                self.step(1);
+                // The pinned tools are beside each other, so down leaves them.
+                match self.spot() {
+                    Some((PINNED, _)) => self.select(self.start(1)),
+                    _ => self.step(1),
+                }
             }
             Input::Previous => {
                 self.motion.by_keys = true;
@@ -207,6 +277,7 @@ impl Menu {
                 self.motion.by_keys = true;
                 self.select(self.list.selected.saturating_add_signed(rows));
             }
+            Input::StartSelected if self.is_arranging => return self.arrange(false),
             Input::StartSelected => {
                 let picked = match self.current() {
                     Some(Entry::Tool(tool)) if tool.is_ready() => Picked::Tool(tool.id),
@@ -217,6 +288,49 @@ impl Menu {
                 return Effect::Pick(picked);
             }
             Input::Close => return Effect::Close,
+            Input::Arrange => return self.arrange(!self.is_arranging),
+            Input::Grab(grabbed) => {
+                self.grabbed = Some(grabbed);
+                if let Grabbed::Tool(tool) | Grabbed::Pin(tool) = grabbed {
+                    self.find(tool, matches!(grabbed, Grabbed::Pin(_)));
+                }
+            }
+            Input::Over(over) => return self.drag_over(over),
+            Input::OverPins(over) => self.over_pins = over,
+            Input::Drop => {
+                let grabbed = self.grabbed.take();
+                let over_pins = std::mem::take(&mut self.over_pins);
+                match grabbed {
+                    Some(Grabbed::Tool(tool)) if over_pins => {
+                        if !self.config.home.is_pinned(tool) {
+                            return self.change(|config| {
+                                config.home.toggle_pinned(tool);
+                            });
+                        }
+                    }
+                    // Out of the row is out of the pins.
+                    Some(Grabbed::Pin(tool)) if !over_pins => {
+                        return self.change(|config| {
+                            config.home.toggle_pinned(tool);
+                        });
+                    }
+                    _ => {}
+                }
+            }
+            Input::Hide(tool) => return self.change(|config| config.home.toggle_hidden(tool)),
+            Input::Pin(tool) => {
+                return self.change(|config| {
+                    config.home.toggle_pinned(tool);
+                });
+            }
+            Input::Accent(accent) => return self.change(|config| config.look.accent = accent),
+            Input::Density(density) => return self.change(|config| config.look.density = density),
+            Input::Undo => {
+                if let Some(before) = self.undo.pop() {
+                    self.config = before;
+                    return self.changed();
+                }
+            }
             Input::Record(target) => {
                 self.recording = Some(Recording {
                     target,
@@ -267,29 +381,187 @@ impl Menu {
         self.list.selected
     }
 
-    /// The place of a tool among the results.
-    pub fn place(&self, id: ToolId) -> Option<usize> {
-        let found = |entry: &Entry| matches!(entry, Entry::Tool(tool) if tool.id == id);
-        self.results.iter().position(found)
+    /// Puts the tools in the groups the user made, and in the results.
+    fn lay_out(&mut self) {
+        let home = &self.config.home;
+        let pinned = Group {
+            module: None,
+            tools: home.pinned(),
+        };
+        let sections = home.sections().into_iter().map(|module| {
+            let mut tools = home.tools(module);
+            tools.retain(|tool| self.is_arranging || !home.is_hidden(tool));
+            Group {
+                module: Some(module),
+                tools,
+            }
+        });
+        self.groups = [pinned].into_iter().chain(sections).collect();
+        let tools = self.groups.iter().flat_map(|group| &group.tools);
+        self.results = tools.map(|tool| Entry::Tool(tool)).collect();
+    }
+
+    /// The place among the results of the first tool of a group.
+    pub fn start(&self, group: usize) -> usize {
+        let before = self.groups.iter().take(group);
+        before.map(|group| group.tools.len()).sum()
+    }
+
+    /// The group of the selected tool, and its place in that.
+    fn spot(&self) -> Option<(usize, usize)> {
+        if !self.is_browsing() {
+            return None;
+        }
+        let mut left = self.list.selected;
+        for (index, group) in self.groups.iter().enumerate() {
+            if left < group.tools.len() {
+                return Some((index, left));
+            }
+            left -= group.tools.len();
+        }
+        None
     }
 
     /// Goes to the section beside the selected tool, at the same height as far
-    /// as it has tools.
+    /// as it has tools. Among the pinned tools, to the next one.
     fn section(&mut self, by: isize) {
-        let Some(tool) = self.tool().filter(|_| self.is_browsing()) else {
+        let Some((group, row)) = self.spot() else {
             return;
         };
-        let modules = Module::ALL;
-        let Some(now) = modules.iter().position(|module| *module == tool.module) else {
+        if group == PINNED {
+            let count = self.groups[PINNED].tools.len() as isize;
+            self.select((row as isize + by).rem_euclid(count) as usize);
             return;
-        };
-        let height = tool.module.tools().position(|one| one.id == tool.id);
-        let next = modules[(now as isize + by).rem_euclid(modules.len() as isize) as usize];
-        let tools: Vec<_> = next.tools().collect();
-        let target = tools.get(height.unwrap_or(0).min(tools.len().saturating_sub(1)));
-        if let Some(place) = target.and_then(|tool| self.place(tool.id)) {
-            self.select(place);
         }
+        let with_tools = |group: &usize| !self.groups[*group].tools.is_empty();
+        let sections: Vec<usize> = (1..self.groups.len()).filter(with_tools).collect();
+        let Some(now) = sections.iter().position(|one| *one == group) else {
+            return;
+        };
+        let next = sections[(now as isize + by).rem_euclid(sections.len() as isize) as usize];
+        let last = self.groups[next].tools.len() - 1;
+        self.select(self.start(next) + row.min(last));
+    }
+
+    fn arrange(&mut self, on: bool) -> Effect {
+        let tool = self.tool();
+        self.is_arranging = on;
+        self.grabbed = None;
+        self.query.clear();
+        self.lay_out();
+        if let Some(tool) = tool {
+            self.find(tool, false);
+        }
+        self.motion.snap();
+        if on { Effect::None } else { Effect::Focus }
+    }
+
+    /// Selects a tool where it is now: in its section, or among the pinned
+    /// ones.
+    fn find(&mut self, tool: &Tool, among_pins: bool) {
+        let groups = self.groups.iter().enumerate();
+        let mut groups = groups.filter(|(index, _)| (*index == PINNED) == among_pins);
+        let place = groups.find_map(|(index, group)| {
+            let row = group.tools.iter().position(|one| one.id == tool.id)?;
+            Some(self.start(index) + row)
+        });
+        let place = place.unwrap_or(self.list.selected);
+        self.select(place);
+    }
+
+    /// Changes how the home is arranged, in a way that can be undone.
+    fn change(&mut self, change: impl FnOnce(&mut ShellConfig)) -> Effect {
+        let before = self.config.clone();
+        change(&mut self.config);
+        if self.config == before {
+            return Effect::None;
+        }
+        self.undo.push(before);
+        if self.undo.len() > UNDO {
+            self.undo.remove(0);
+        }
+        self.changed()
+    }
+
+    fn changed(&mut self) -> Effect {
+        let among_pins = matches!(self.spot(), Some((PINNED, _)));
+        let tool = self.tool();
+        self.lay_out();
+        if let Some(tool) = tool {
+            let stays = among_pins && self.config.home.is_pinned(tool);
+            self.find(tool, stays);
+        }
+        Effect::Save(Box::new(self.config.clone()))
+    }
+
+    /// What is dragged takes the place of what it is over.
+    fn drag_over(&mut self, over: Grabbed) -> Effect {
+        match (self.grabbed, over) {
+            (Some(Grabbed::Tool(tool)), Grabbed::Tool(other)) if tool.module == other.module => {
+                let order = self.config.home.tools(tool.module);
+                self.change(|config| {
+                    for by in steps(&order, &tool, &other) {
+                        config.home.shift_tool(tool, by);
+                    }
+                })
+            }
+            (Some(Grabbed::Pin(tool)), Grabbed::Pin(other)) => {
+                let order = self.config.home.pinned();
+                self.change(|config| {
+                    for by in steps(&order, &tool, &other) {
+                        config.home.shift_pinned(tool, by);
+                    }
+                })
+            }
+            (Some(Grabbed::Section(module)), Grabbed::Section(other)) => {
+                let order = self.config.home.sections();
+                self.change(|config| {
+                    for by in steps(&order, &module, &other) {
+                        config.home.shift_section(module, by);
+                    }
+                })
+            }
+            _ => Effect::None,
+        }
+    }
+
+    /// Keys while the home is arranged, where letters do not search.
+    fn arranging_key(&mut self, key: &keyboard::Key, modifiers: keyboard::Modifiers) -> Effect {
+        let by = match key.as_ref() {
+            keyboard::Key::Named(Named::ArrowUp | Named::ArrowLeft) => -1,
+            _ => 1,
+        };
+        let among_pins = matches!(self.spot(), Some((PINNED, _)));
+        let input = match (key.as_ref(), self.tool()) {
+            (keyboard::Key::Named(Named::Escape), _) => Input::Arrange,
+            (keyboard::Key::Character("e"), _) if modifiers.control() => Input::Arrange,
+            (keyboard::Key::Character("z"), _) if modifiers.control() => Input::Undo,
+            (keyboard::Key::Character("h"), Some(tool)) => Input::Hide(tool),
+            (keyboard::Key::Character("p"), Some(tool)) => Input::Pin(tool),
+            (
+                keyboard::Key::Named(
+                    Named::ArrowUp | Named::ArrowDown | Named::ArrowLeft | Named::ArrowRight,
+                ),
+                Some(tool),
+            ) if modifiers.shift() => {
+                let is_beside = matches!(
+                    key,
+                    keyboard::Key::Named(Named::ArrowLeft | Named::ArrowRight)
+                );
+                return self.change(|config| match (among_pins, is_beside) {
+                    (true, _) => config.home.shift_pinned(tool, by),
+                    (false, true) => config.home.shift_section(tool.module, by),
+                    (false, false) => config.home.shift_tool(tool, by),
+                });
+            }
+            (keyboard::Key::Named(Named::ArrowDown), _) => Input::Next,
+            (keyboard::Key::Named(Named::ArrowUp), _) => Input::Previous,
+            (keyboard::Key::Named(Named::ArrowRight), _) => Input::Section(1),
+            (keyboard::Key::Named(Named::ArrowLeft), _) => Input::Section(-1),
+            (keyboard::Key::Named(Named::Enter), _) => Input::Arrange,
+            _ => return Effect::None,
+        };
+        self.update(input)
     }
 
     pub fn current(&self) -> Option<&Entry> {
@@ -329,8 +601,12 @@ impl Menu {
             }
             return Effect::None;
         }
+        if self.is_arranging {
+            return self.arranging_key(key, modifiers);
+        }
         let input = match key.as_ref() {
             keyboard::Key::Named(Named::Escape) => Input::Close,
+            keyboard::Key::Character("e") if modifiers.control() => Input::Arrange,
             keyboard::Key::Named(Named::ArrowDown) => Input::Next,
             keyboard::Key::Named(Named::ArrowUp) => Input::Previous,
             keyboard::Key::Named(Named::Tab) if modifiers.shift() => Input::Previous,
@@ -376,12 +652,11 @@ impl Menu {
 
     /// Selects `tool` at once, as when coming back to the menu from it.
     pub fn start_at(&mut self, tool: ToolId) {
-        let place = self
-            .results
-            .iter()
-            .position(|entry| matches!(entry, Entry::Tool(one) if one.id == tool));
-        if let Some(place) = place {
-            self.select(place);
+        if let Some(tool) = self.results.iter().find_map(|entry| match entry {
+            Entry::Tool(one) if one.id == tool => Some(*one),
+            _ => None,
+        }) {
+            self.find(tool, false);
             self.motion.previous = None;
             self.motion.snap();
         }
@@ -396,14 +671,7 @@ impl Menu {
 
     /// Sends the highlights and the preview towards the selected entry.
     fn aim(&mut self, before: Option<Entry>) {
-        let at = match self.tool().filter(|_| self.is_browsing()) {
-            Some(tool) => {
-                let section = Module::ALL.iter().position(|module| *module == tool.module);
-                let row = tool.module.tools().position(|one| one.id == tool.id);
-                section.zip(row)
-            }
-            None => None,
-        };
+        let at = self.spot();
         for (section, presence) in self.motion.presence.iter_mut().enumerate() {
             presence.target = if at.is_some_and(|(lit, _)| lit == section) {
                 1.0
@@ -444,12 +712,21 @@ impl Menu {
     }
 }
 
+/// The single steps that bring `from` to the place of `to` in `order`.
+fn steps<T: PartialEq>(order: &[T], from: &T, to: &T) -> Vec<isize> {
+    let place = |one: &T| order.iter().position(|other| other == one);
+    let (Some(from), Some(to)) = (place(from), place(to)) else {
+        return Vec::new();
+    };
+    vec![(to as isize - from as isize).signum(); from.abs_diff(to)]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn menu() -> Menu {
-        Menu::new(Vec::new(), Vec::new(), Vec::new())
+        Menu::new(ShellConfig::default(), Vec::new(), Vec::new(), Vec::new())
     }
 
     #[test]
@@ -598,5 +875,87 @@ mod tests {
         menu.update(Input::Previous);
         assert_eq!(menu.current(), None);
         assert_eq!(menu.update(Input::StartSelected), Effect::None);
+    }
+
+    fn tool(id: ToolId) -> &'static Tool {
+        let mut all = desktop_core::tools::ALL.iter();
+        all.find(|tool| tool.id == id).unwrap()
+    }
+
+    #[test]
+    fn hidden_tools_leave_the_home_but_not_the_search() {
+        let mut menu = menu();
+        let count = menu.results.len();
+        menu.update(Input::Arrange);
+        let effect = menu.update(Input::Hide(tool(ToolId::CaptureRegion)));
+        assert!(matches!(effect, Effect::Save(config) if config.home.hidden == ["shot region"]));
+        assert_eq!(menu.results.len(), count, "still there to bring back");
+        menu.update(Input::Arrange);
+        assert_eq!(menu.results.len(), count - 1);
+        menu.update(Input::Search("capture region".into()));
+        assert_eq!(menu.tool().unwrap().id, ToolId::CaptureRegion);
+    }
+
+    #[test]
+    fn pinned_tools_stand_in_a_row_above_the_sections() {
+        let mut menu = menu();
+        for id in [ToolId::QuickNotes, ToolId::Timer] {
+            menu.update(Input::Pin(tool(id)));
+        }
+        menu.start_at(ToolId::CaptureRegion);
+        menu.update(Input::Previous);
+        assert_eq!(menu.spot(), Some((PINNED, 1)));
+        menu.update(Input::Section(1));
+        assert_eq!(menu.spot(), Some((PINNED, 0)));
+        assert_eq!(
+            menu.update(Input::StartSelected),
+            Effect::Pick(Picked::Tool(ToolId::QuickNotes))
+        );
+        menu.update(Input::Next);
+        assert_eq!(menu.spot(), Some((1, 0)));
+    }
+
+    #[test]
+    fn dragging_moves_pins_and_undo_takes_it_back() {
+        let mut menu = menu();
+        menu.update(Input::Arrange);
+        let (region, last) = {
+            let tools = &menu.groups[1].tools;
+            (tools[0], tools[tools.len() - 1])
+        };
+        menu.update(Input::Grab(Grabbed::Tool(region)));
+        menu.update(Input::Over(Grabbed::Tool(last)));
+        assert_eq!(menu.groups[1].tools.last().unwrap().id, region.id);
+        assert_eq!(menu.tool().unwrap().id, region.id, "the selection follows");
+        menu.update(Input::OverPins(true));
+        menu.update(Input::Drop);
+        assert_eq!(menu.groups[PINNED].tools[0].id, region.id);
+        menu.update(Input::Grab(Grabbed::Section(Module::Assist)));
+        menu.update(Input::Over(Grabbed::Section(Module::Screenshots)));
+        assert_eq!(menu.groups[1].module, Some(Module::Assist));
+        for _ in 0..3 {
+            menu.update(Input::Undo);
+        }
+        assert_eq!(menu.config, ShellConfig::default());
+        assert_eq!(menu.groups[1].tools[0].id, region.id);
+    }
+
+    #[test]
+    fn keys_arrange_the_home_too() {
+        let mut menu = menu();
+        menu.update(Input::Arrange);
+        let first = menu.tool().unwrap();
+        let down = keyboard::Key::Named(Named::ArrowDown);
+        menu.update(Input::Key(down, keyboard::Modifiers::SHIFT));
+        assert_eq!(menu.groups[1].tools[1].id, first.id);
+        assert_eq!(menu.spot(), Some((1, 1)));
+        assert!(matches!(
+            press(&mut menu, "p", keyboard::Modifiers::empty()),
+            Effect::Save(_)
+        ));
+        assert_eq!(menu.groups[PINNED].tools[0].id, first.id);
+        let escape = keyboard::Key::Named(Named::Escape);
+        menu.update(Input::Key(escape, keyboard::Modifiers::empty()));
+        assert!(!menu.is_arranging);
     }
 }

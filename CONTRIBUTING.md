@@ -13,7 +13,7 @@ Thank you for helping. Seized Desktop is a toolbox that anyone may copy, change 
 ## Building
 
 ```bash
-sudo apt install libxkbcommon-dev
+sudo apt install libxkbcommon-dev libpam0g-dev
 cargo build --release --locked
 ```
 

@@ -5,13 +5,13 @@ use iced::{
     widget::{button, container, text_editor, text_input},
 };
 
-use super::{INK, MUTED, PANEL, SIGNAL, faded};
+use super::{INK, MUTED, PANEL, faded, signal};
 
 /// Around a picture in a catalogue.
 pub fn tile(chosen: bool, marked: bool) -> impl Fn(&Theme) -> container::Style {
     let edge = match (chosen, marked) {
-        (true, _) => SIGNAL,
-        (_, true) => faded(SIGNAL, 0.5),
+        (true, _) => signal(),
+        (_, true) => faded(signal(), 0.5),
         _ => Color::TRANSPARENT,
     };
     move |_| {
@@ -25,7 +25,7 @@ pub fn tile(chosen: bool, marked: bool) -> impl Fn(&Theme) -> container::Style {
 
 /// On a picture that is chosen together with others.
 pub fn badge(_: &Theme) -> container::Style {
-    container::background(SIGNAL).border(Border {
+    container::background(signal()).border(Border {
         color: PANEL,
         width: 2.0,
         radius: 0.0.into(),
@@ -52,7 +52,13 @@ pub fn rule(_: &Theme) -> container::Style {
 
 /// The bar beside a list row. Only the selected row's is visible.
 pub fn marker(selected: bool) -> impl Fn(&Theme) -> container::Style {
-    move |_| container::background(if selected { SIGNAL } else { Color::TRANSPARENT })
+    move |_| {
+        container::background(if selected {
+            signal()
+        } else {
+            Color::TRANSPARENT
+        })
+    }
 }
 
 pub fn row(selected: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
@@ -65,7 +71,7 @@ pub fn row(selected: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
 
 pub fn run_button(_: &Theme, status: button::Status) -> button::Style {
     let (background, text_color) = match status {
-        button::Status::Active => (SIGNAL, PANEL),
+        button::Status::Active => (signal(), PANEL),
         button::Status::Hovered | button::Status::Pressed => (INK, PANEL),
         button::Status::Disabled => (faded(INK, 0.08), MUTED),
     };
@@ -97,7 +103,11 @@ pub fn tool(selected: bool) -> impl Fn(&Theme, button::Status) -> button::Style 
             background: background.map(|alpha| Background::Color(faded(INK, alpha))),
             text_color: INK,
             border: Border {
-                color: if selected { SIGNAL } else { Color::TRANSPARENT },
+                color: if selected {
+                    signal()
+                } else {
+                    Color::TRANSPARENT
+                },
                 width: 1.0,
                 radius: 0.0.into(),
             },
@@ -141,7 +151,7 @@ pub fn prompt(_: &Theme, _: text_input::Status) -> text_input::Style {
         icon: MUTED,
         placeholder: faded(MUTED, 0.75),
         value: INK,
-        selection: faded(SIGNAL, 0.4),
+        selection: faded(signal(), 0.4),
     }
 }
 
@@ -150,7 +160,7 @@ pub fn field(theme: &Theme, status: text_input::Status) -> text_input::Style {
     text_input::Style {
         background: Background::Color(faded(Color::BLACK, 0.45)),
         border: Border {
-            color: SIGNAL,
+            color: signal(),
             ..hairline()
         },
         ..prompt(theme, status)
@@ -159,7 +169,7 @@ pub fn field(theme: &Theme, status: text_input::Status) -> text_input::Style {
 
 /// The part of a switch that moves.
 pub fn knob(on: bool) -> impl Fn(&Theme) -> container::Style {
-    move |_| container::background(if on { SIGNAL } else { faded(INK, 0.35) })
+    move |_| container::background(if on { signal() } else { faded(INK, 0.35) })
 }
 
 fn hairline() -> Border {
@@ -172,14 +182,14 @@ fn hairline() -> Border {
 
 /// The light that says something is live.
 pub fn signal_dot(_: &Theme) -> container::Style {
-    container::background(SIGNAL).border(iced::border::rounded(5))
+    container::background(signal()).border(iced::border::rounded(5))
 }
 
 /// A button that only shows itself when the pointer is on it.
 pub fn quiet(_: &Theme, status: button::Status) -> button::Style {
     let hovered = matches!(status, button::Status::Hovered | button::Status::Pressed);
     button::Style {
-        background: hovered.then_some(Background::Color(SIGNAL)),
+        background: hovered.then_some(Background::Color(signal())),
         text_color: if hovered { PANEL } else { MUTED },
         ..button::Style::default()
     }
@@ -192,7 +202,7 @@ pub fn page(_: &Theme, _: text_editor::Status) -> text_editor::Style {
         border: hairline(),
         placeholder: faded(MUTED, 0.75),
         value: INK,
-        selection: faded(SIGNAL, 0.4),
+        selection: faded(signal(), 0.4),
     }
 }
 
@@ -232,7 +242,7 @@ pub fn lit_row(lit: f32) -> impl Fn(&Theme, button::Status) -> button::Style {
 pub fn pressable(_: &Theme, status: button::Status) -> button::Style {
     let pressed = matches!(status, button::Status::Pressed);
     button::Style {
-        background: pressed.then(|| Background::Color(faded(SIGNAL, 0.14))),
+        background: pressed.then(|| Background::Color(faded(signal(), 0.14))),
         text_color: INK,
         ..button::Style::default()
     }

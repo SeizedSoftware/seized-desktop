@@ -4,6 +4,14 @@ What changed in each version. Versions before 0.21.0 were not public.
 
 ## Unreleased
 
+- A shell for COSMIC: `seized-desktop shell on` replaces its panel, dock and launcher with a bar, a home, notifications and
+  widgets. COSMIC's come back when you turn it off, or when ours fails.
+- Your desktop: one page to arrange the bar, the wallpaper, the theme, the accent and the widgets, with a preview and undo.
+  Keep an arrangement as a setup and switch between them.
+- Arrange the home: pin, move and hide tools with Ctrl+E.
+- Sync notes, snippets, your own tools and setups through a folder of your choice.
+- A lock screen, `seized-desktop lock`, and "Seized Desktop" as a choice on the login screen.
+- Building needs `libpam0g-dev`.
 - Laser pointer: a bright dot with a short fading trail follows your pointer over every window, for presenting.
   Clicks still reach the window under it. On the main screen or every screen, in four colours and three sizes, set in
   Settings; give it a hotkey there too. `seized-desktop laser` turns it on, and again turns it off.

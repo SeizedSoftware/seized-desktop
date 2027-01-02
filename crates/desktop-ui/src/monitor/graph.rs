@@ -8,7 +8,7 @@ use iced::{
 };
 
 use super::state::HISTORY;
-use crate::theme::{SIGNAL, faded};
+use crate::theme::{faded, signal};
 
 pub struct Graph<'a>(pub &'a VecDeque<f32>);
 
@@ -41,12 +41,12 @@ impl<Message> canvas::Program<Message> for Graph<'_> {
                 places.iter().for_each(|place| path.line_to(*place));
                 path.line_to(Point::new(end.x, bounds.height));
             });
-            frame.fill(&below, faded(SIGNAL, 0.14));
+            frame.fill(&below, faded(signal(), 0.14));
             let line = Path::new(|path| {
                 path.move_to(*start);
                 places.iter().for_each(|place| path.line_to(*place));
             });
-            let stroke = Stroke::default().with_color(SIGNAL).with_width(1.5);
+            let stroke = Stroke::default().with_color(signal()).with_width(1.5);
             frame.stroke(&line, stroke);
         }
         vec![frame.into_geometry()]

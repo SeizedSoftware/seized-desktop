@@ -29,7 +29,7 @@ use iced_layershell::{
 
 use self::clock::Clock;
 use crate::{
-    theme::{self, BOLD, INK, MUTED, SIGNAL, faded, size, styles},
+    theme::{self, BOLD, INK, MUTED, faded, signal, size, styles},
     widgets::draw,
 };
 
@@ -257,7 +257,7 @@ impl canvas::Program<Message> for Outline {
             &mut frame,
             line.position(),
             line.size(),
-            SIGNAL,
+            signal(),
             layout::OUTLINE,
         );
         if let Some(count) = self.count {
@@ -267,7 +267,7 @@ impl canvas::Program<Message> for Outline {
             frame.fill_text(canvas::Text {
                 content: count.to_string(),
                 position: center,
-                color: SIGNAL,
+                color: signal(),
                 size: (radius * 1.1).into(),
                 font: BOLD,
                 align_x: text::Alignment::Center,

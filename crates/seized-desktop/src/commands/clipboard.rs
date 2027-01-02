@@ -1,10 +1,4 @@
-use std::{
-    os::unix::process::CommandExt,
-    path::PathBuf,
-    process::{Command, Stdio},
-    thread,
-    time::Duration,
-};
+use std::{path::PathBuf, thread, time::Duration};
 
 use desktop_core::{
     Frame,
@@ -21,6 +15,7 @@ use crate::{
     cli::ClipboardAction,
     control::{self, Listener},
     error::Error,
+    helper,
     output::{clipboard, png},
     single::Lock,
 };
@@ -71,18 +66,19 @@ pub fn run(action: ClipboardAction) -> Result<(), Error> {
 }
 
 pub fn is_on() -> bool {
-    autostart::is_enabled()
+    autostart::CLIPBOARD.is_enabled()
 }
 
 pub fn turn_on() -> Result<(), Error> {
-    let program = std::env::current_exe().map_err(Error::OwnPath)?;
-    autostart::enable(&program, "clipboard watch").map_err(Error::Autostart)?;
+    autostart::CLIPBOARD
+        .enable("clipboard watch")
+        .map_err(Error::Autostart)?;
     start_helper()
 }
 
 /// Also forgets everything.
 pub fn turn_off() -> Result<(), Error> {
-    autostart::disable().map_err(Error::Autostart)?;
+    autostart::CLIPBOARD.disable().map_err(Error::Autostart)?;
     stop_helper()?;
     store()?.clear().map_err(Error::Clips)
 }
@@ -96,7 +92,7 @@ fn watch() -> Result<(), Error> {
     store.clear().map_err(Error::Clips)?;
     let watcher = Watcher::connect()?;
     let cancel = watcher.cancel();
-    let _listener = Listener::start(HELPER, move || cancel.now())?;
+    let _listener = Listener::start(HELPER, move |_, _| cancel.now())?;
     let result = watcher.run(&store);
     store.clear().map_err(Error::Clips)?;
     Ok(result?)
@@ -104,21 +100,11 @@ fn watch() -> Result<(), Error> {
 
 /// Does nothing when it runs already: the second one ends by itself.
 fn start_helper() -> Result<(), Error> {
-    let program = std::env::current_exe().map_err(Error::OwnPath)?;
-    Command::new(program)
-        .args(["clipboard", "watch"])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        // Ctrl+C in the terminal that started it is not for the helper.
-        .process_group(0)
-        .spawn()
-        .map_err(Error::ClipboardHelper)?;
-    Ok(())
+    helper::start(&["clipboard", "watch"]).map_err(Error::ClipboardHelper)
 }
 
 fn stop_helper() -> Result<(), Error> {
-    if !control::send(HELPER) {
+    if !control::send(HELPER, "stop") {
         return Ok(());
     }
     // Until it is gone, it could still add something.

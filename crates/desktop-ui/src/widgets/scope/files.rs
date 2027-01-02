@@ -6,7 +6,7 @@ use iced::{
 };
 
 use super::{Scope, draw, ease};
-use crate::theme::{INK, MUTED, SIGNAL, faded};
+use crate::theme::{INK, MUTED, faded, signal};
 
 impl Scope<'_> {
     /// A strip of film of which two handles keep a part.
@@ -31,10 +31,10 @@ impl Scope<'_> {
         }
         let left = corner + Vector::new(strip.width * start, 0.0);
         let width = strip.width * (end - start);
-        draw::outline(frame, left, Size::new(width, strip.height), SIGNAL, 2.5);
+        draw::outline(frame, left, Size::new(width, strip.height), signal(), 2.5);
         for x in [0.0, width] {
             let handle = left + Vector::new(x - 4.0, -6.0);
-            frame.fill_rectangle(handle, Size::new(8.0, strip.height + 12.0), SIGNAL);
+            frame.fill_rectangle(handle, Size::new(8.0, strip.height + 12.0), signal());
         }
         let shown = left + Vector::new(width * self.cycle(2.0), 0.0);
         let below = shown + Vector::new(0.0, strip.height);
@@ -52,7 +52,10 @@ impl Scope<'_> {
             frame.fill_rectangle(corner, size, faded(INK, 0.1 * alpha));
             draw::outline(frame, corner, size, faded(INK, 0.6 * alpha), 1.5);
             let sun = corner + Vector::new(size.width * 0.75, size.height * 0.28);
-            frame.fill(&Path::circle(sun, size.height * 0.09), faded(SIGNAL, alpha));
+            frame.fill(
+                &Path::circle(sun, size.height * 0.09),
+                faded(signal(), alpha),
+            );
             let hill = Path::new(|path| {
                 path.move_to(corner + Vector::new(0.0, size.height));
                 path.line_to(corner + Vector::new(size.width * 0.38, size.height * 0.45));
@@ -90,7 +93,7 @@ impl Scope<'_> {
                 0.0
             };
             let size = Size::new(width * length * grown * (1.0 - gone), 14.0);
-            let color = if row < 2 { SIGNAL } else { faded(INK, 0.5) };
+            let color = if row < 2 { signal() } else { faded(INK, 0.5) };
             frame.fill_rectangle(
                 Point::new(left, y),
                 Size::new(width, 14.0),
@@ -123,12 +126,12 @@ impl Scope<'_> {
             (0..POINTS).for_each(|point| path.line_to(place(point)));
             path.line_to(corner + Vector::new(size.width, size.height));
         });
-        frame.fill(&below, faded(SIGNAL, 0.14));
+        frame.fill(&below, faded(signal(), 0.14));
         let line = Path::new(|path| {
             path.move_to(place(0));
             (1..POINTS).for_each(|point| path.line_to(place(point)));
         });
-        let stroke = Stroke::default().with_color(SIGNAL).with_width(2.0);
+        let stroke = Stroke::default().with_color(signal()).with_width(2.0);
         frame.stroke(&line, stroke);
         frame.fill(&Path::circle(place(POINTS - 1), 4.5), INK);
     }
@@ -151,7 +154,7 @@ impl Scope<'_> {
             let lift = (part * std::f32::consts::PI).sin() * area.height * 0.16;
             let at = start + (end - start) * part - Vector::new(7.0, lift + 9.0);
             let alpha = (part * 6.0).min((1.0 - part) * 6.0).min(1.0);
-            frame.fill_rectangle(at, Size::new(14.0, 18.0), faded(SIGNAL, alpha));
+            frame.fill_rectangle(at, Size::new(14.0, 18.0), faded(signal(), alpha));
         }
     }
 }

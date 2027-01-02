@@ -11,12 +11,7 @@ use std::{
 
 use desktop_core::note::{Note, NoteKind, NoteStore};
 use iced::{Element, Subscription, Task, event, keyboard, time, widget::operation};
-use iced_layershell::{
-    application,
-    reexport::{Anchor, KeyboardInteractivity, Layer},
-    settings::{LayerShellSettings, Settings},
-    to_layer_message,
-};
+use iced_layershell::{application, to_layer_message};
 
 use self::state::{Effect, Input, Notes};
 use crate::theme;
@@ -92,21 +87,7 @@ pub fn open(kind: NoteKind, store: Box<dyn NoteStore>) -> Result<Option<Taken>, 
         ])
         .map(Message::Input)
     })
-    .settings(Settings {
-        id: Some("software.seized.desktop".to_owned()),
-        fonts: theme::fonts(),
-        default_font: theme::FONT,
-        default_text_size: theme::size::BODY.into(),
-        antialiasing: true,
-        layer_settings: LayerShellSettings {
-            anchor: Anchor::all(),
-            layer: Layer::Overlay,
-            exclusive_zone: -1,
-            keyboard_interactivity: KeyboardInteractivity::Exclusive,
-            ..LayerShellSettings::default()
-        },
-        ..Settings::default()
-    })
+    .settings(crate::window::settings())
     .run()?;
 
     let taken = taken.lock().unwrap_or_else(PoisonError::into_inner).take();

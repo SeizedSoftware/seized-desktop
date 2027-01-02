@@ -13,7 +13,7 @@ use iced::{
 
 use super::state::{History, Input};
 use crate::{
-    theme::{BOLD, INK, MUTED, SIGNAL, size, styles},
+    theme::{BOLD, INK, MUTED, signal, size, styles},
     widgets::panel::{first_line, framed, header, hint, rule, vertical_rule},
 };
 
@@ -25,7 +25,7 @@ const PREVIEW: usize = 3000;
 
 pub fn view(history: &History) -> Element<'_, Input> {
     let prompt = row![
-        text(">").font(BOLD).size(size::PROMPT).color(SIGNAL),
+        text(">").font(BOLD).size(size::PROMPT).color(signal()),
         text_input("Search what you copied", &history.query)
             .id(PROMPT)
             .on_input(Input::Search)

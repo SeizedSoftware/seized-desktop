@@ -23,7 +23,7 @@ use super::{
     state::{Input, Monitor, Order},
 };
 use crate::{
-    theme::{BOLD, FONT, INK, MUTED, PENDING, SIGNAL, faded, size, styles},
+    theme::{BOLD, FONT, INK, MUTED, PENDING, faded, signal, size, styles},
     widgets::panel::{framed, header, hint, rule, vertical_rule},
 };
 
@@ -140,7 +140,7 @@ fn search(monitor: &Monitor) -> Element<'_, Input> {
             .style(styles::tool(monitor.order == order))
     };
     row![
-        text(">").font(BOLD).size(size::ITEM).color(SIGNAL),
+        text(">").font(BOLD).size(size::ITEM).color(signal()),
         field,
         order("Processor", Order::Processor),
         order("Memory", Order::Memory),
@@ -193,7 +193,7 @@ fn line(place: usize, program: &Program, selected: bool) -> Element<'_, Input> {
         text(count).size(size::SMALL).color(MUTED),
         text(format!("{processor:.1}%"))
             .font(if busy { BOLD } else { FONT })
-            .color(if busy { SIGNAL } else { INK })
+            .color(if busy { signal() } else { INK })
             .width(90)
             .align_x(Right),
         text(files::size(program.memory)).width(100).align_x(Right),

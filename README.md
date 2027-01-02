@@ -1,7 +1,7 @@
 # Seized Desktop
 
 An all-in-one desktop toolbox for Linux on Wayland, in one Rust binary. It replaces everyday utilities one tool at a
-time, starting with screenshots, quick annotation and screen recording. Part of [Seized Software](https://seized.software).
+time, and on COSMIC it can be the desktop itself: the bar, the home, the notifications and the lock screen. Part of [Seized Software](https://seized.software).
 
 ![The Seized Desktop menu: a search field, the tools in six sections and a large preview of the selected one](docs/images/menu.png)
 
@@ -35,6 +35,7 @@ Early. What works today:
 | Emoji and symbols | `seized-desktop emoji` | Works |
 | Timer | `seized-desktop timer` | Works |
 | Laser pointer | `seized-desktop laser` | Works |
+| Your desktop | `seized-desktop desktop` | Works on COSMIC |
 | Settings | `seized-desktop settings` | Works |
 
 ### Works on
@@ -75,6 +76,8 @@ seized-desktop catalogue                    # find back a screenshot
 seized-desktop note                         # write something down
 seized-desktop snippet                      # copy a text you need often
 seized-desktop timer 10m tea                # ring in ten minutes
+seized-desktop shell on                     # replace COSMIC's panel, now and at each login
+seized-desktop desktop                      # arrange the bar, the look and the widgets
 seized-desktop settings                     # folders, sound, languages, hotkeys
 seized-desktop monitors                     # list the monitors
 ```
@@ -327,7 +330,60 @@ countdown = 0    # seconds before a recording starts
 [recording.sound]
 computer = true
 microphone = false
+
+[sync]
+# directory = "/home/you/Sync/Seized Desktop"
 ```
+
+## Your desktop
+
+![The bar with open windows and widgets on a COSMIC desktop](docs/images/shell.png)
+
+`seized-desktop shell on` puts Seized Desktop in the place of COSMIC's panel, dock and launcher, now and at each login.
+`seized-desktop shell off` brings COSMIC's back, as you had them. If our bar stops twice in a row, they come back by
+themselves.
+
+- **The bar** has your workspaces, pinned programs, open windows, tray icons, timers, sound, network, battery, clock and
+  notifications. Right-click a window to close, move or pin it. Click the sound or the network for the volume, Wi-Fi, the
+  brightness and the power buttons.
+- **The home** is the menu, already open behind everything. Ctrl+E arranges it: pin up to four tools at the top, move tools
+  and sections, and hide what you do not use. Search still finds what is hidden.
+- **Notifications** show in the corner and wait in the list behind the bell. Quiet shows only urgent ones.
+
+### Arranging it
+
+![The page to arrange your desktop, with a preview](docs/images/desktop.png)
+
+`seized-desktop desktop` opens the page for the look, the bar, the widgets and whole setups. Everything you change works at
+once, and Ctrl+Z takes it back. The wallpaper, the theme, the accent, tiling, the Super key and the lock screen are settings of
+COSMIC itself. Seized Desktop keeps what you had, and "Put back" on the last tab brings all of it back.
+
+A setup is the whole arrangement under a name, such as "Work". `seized-desktop setup use Work` switches to it, so a hotkey or
+your own script can do it too. Everything is in `~/.config/seized-desktop/shell.toml`.
+
+### On more than one computer
+
+Pick a folder under Sync in the settings, and notes, snippets, your own tools and setups go to every computer with the same
+folder. Use one that Syncthing, Nextcloud or something like it keeps the same. There is no account. If you change a note in
+two places at once, you keep both. The files in that folder are not encrypted.
+
+### Lock screen
+
+![The lock screen](docs/images/lock.png)
+
+`seized-desktop lock` locks the screen. Turn on "Our lock screen" on the page for your desktop, and the Lock button and
+COSMIC's shortcut (Super+Esc) use it too. It takes the password of your account. After sleep, and when COSMIC locks by itself
+because you were away, you still see COSMIC's own lock screen.
+
+### On the login screen
+
+This adds "Seized Desktop" to the list of desktops on the login screen, so the bar is there from the first moment:
+
+```bash
+~/.local/bin/seized-desktop session --entry | sudo tee /usr/share/wayland-sessions/seized-desktop.desktop
+```
+
+COSMIC stays in the list as it was. To undo it, remove that file.
 
 ## Your own tools
 
@@ -358,10 +414,10 @@ install -Dm644 seized-desktop-*/seized-desktop.svg ~/.local/share/icons/hicolor/
 
 ## Build
 
-Needs [Rust](https://rustup.rs) and one system package:
+Needs [Rust](https://rustup.rs) and two system packages:
 
 ```bash
-sudo apt install libxkbcommon-dev
+sudo apt install libxkbcommon-dev libpam0g-dev
 cargo build --release --locked
 ```
 
