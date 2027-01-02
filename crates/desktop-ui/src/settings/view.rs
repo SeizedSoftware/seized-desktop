@@ -109,15 +109,23 @@ fn setting<'a>(
 ) -> Element<'a, Input> {
     let (name, about) = words(item);
     let control: Element<_> = match (settings.value(item), &settings.typing) {
-        (Value::Folder(_), Some(typing)) if selected => {
-            text_input("Empty for the usual folder", typing)
-                .id(FOLDER)
-                .on_input(Input::Type)
-                .width(380)
-                .size(size::BODY)
-                .padding([6, 10])
-                .style(styles::field)
-                .into()
+        (Value::Folder(_), Some(typing)) if selected => text_input(
+            if *item == Item::SyncFolder {
+                "Such as ~/Sync/seized-desktop"
+            } else {
+                "Empty for the usual folder"
+            },
+            typing,
+        )
+        .id(FOLDER)
+        .on_input(Input::Type)
+        .width(380)
+        .size(size::BODY)
+        .padding([6, 10])
+        .style(styles::field)
+        .into(),
+        (Value::Folder(folder), _) if folder.is_empty() => {
+            text("None").size(size::SMALL).color(MUTED).into()
         }
         (Value::Folder(folder), _) => text(folder)
             .size(size::SMALL)
@@ -195,6 +203,10 @@ fn words(item: &Item) -> (&str, &str) {
     match item {
         Item::ScreenshotFolder => ("Folder", "Where screenshots are saved"),
         Item::RecordingFolder => ("Folder", "Where recordings are saved"),
+        Item::SyncFolder => (
+            "Shared folder",
+            "One that Syncthing or Nextcloud syncs. Empty turns it off",
+        ),
         Item::Switch(Switch::Save) => ("Save as a file", "Every screenshot"),
         Item::Switch(Switch::Copy) => ("Copy to the clipboard", "Every screenshot"),
         Item::Switch(Switch::Edit) => ("Open the editor", "After selecting a region"),

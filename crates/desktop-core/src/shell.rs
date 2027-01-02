@@ -670,6 +670,10 @@ impl Setups {
         Self(folder)
     }
 
+    pub fn folder(&self) -> &Path {
+        &self.0
+    }
+
     /// Their names, sorted.
     pub fn names(&self) -> Vec<String> {
         let files = fs::read_dir(&self.0).into_iter().flatten().flatten();

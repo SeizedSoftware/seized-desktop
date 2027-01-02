@@ -14,7 +14,7 @@ use std::{
 
 use desktop_core::{
     ShellConfig,
-    desk::{Clock, Icon, Vitals},
+    desk::{Clock, Icon, Notice, Urgency, Vitals},
     note::{NoteKind, NoteStore},
     shell::WidgetKind,
     timer::TimerStore,
@@ -31,7 +31,7 @@ use desktop_ui::shell::News;
 use jiff::Zoned;
 
 use super::icons::Icons;
-use crate::{apps, error::Error, meters::Load, notes::Folder, timers::Timers};
+use crate::{apps, error::Error, meters::Load, notes::Folder, sync, timers::Timers};
 
 /// Between two looks at how the computer is doing.
 const VITALS: Duration = Duration::from_secs(2);
@@ -118,12 +118,52 @@ pub fn start(config: &ShellConfig, tell: &Sender<News>) -> Result<Sources, Error
     });
     vitals(tell.clone());
     every_second(config.clone(), tell.clone());
+    sync_along(tell.clone());
     Ok(Sources {
         desk,
         tray: said(tray).map(Arc::new),
         notices: said(notices),
         look: wireless(tell.clone()),
     })
+}
+
+/// Brings what changed to the user's other computers, and back.
+fn sync_along(tell: Sender<News>) {
+    const PAUSE: Duration = Duration::from_secs(10);
+    thread::spawn(move || {
+        let mut problem = None;
+        loop {
+            let new = sync::now().err().map(|error| error.to_string());
+            // Once, and not every ten seconds.
+            if new != problem {
+                problem.clone_from(&new);
+                if let Some(words) = new
+                    && tell.send(ours("Sync stopped", words)).is_err()
+                {
+                    return;
+                }
+            }
+            thread::sleep(PAUSE);
+        }
+    });
+}
+
+/// A notification of the shell itself.
+fn ours(title: &str, body: String) -> News {
+    News::Notice(Box::new(Notice {
+        // Programs get theirs from 1 up.
+        id: u32::MAX,
+        app: "Seized Desktop".to_owned(),
+        entry: None,
+        icon: Icon::default(),
+        title: title.to_owned(),
+        body,
+        urgency: Urgency::Normal,
+        actions: Vec::new(),
+        time: None,
+        is_transient: false,
+        came: SystemTime::now(),
+    }))
 }
 
 fn said<T, E: std::fmt::Display>(result: Result<T, E>) -> Option<T> {

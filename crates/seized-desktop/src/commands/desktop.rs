@@ -114,6 +114,11 @@ fn with_reasons(error: &Error) -> String {
 /// itself.
 pub fn wear(config: &ShellConfig) -> Result<(), Error> {
     config.save()?;
+    follow(config)
+}
+
+/// Makes COSMIC match the setup.
+pub fn follow(config: &ShellConfig) -> Result<(), Error> {
     let Some(cosmic) = Cosmic::open().filter(Cosmic::is_here) else {
         return Ok(());
     };

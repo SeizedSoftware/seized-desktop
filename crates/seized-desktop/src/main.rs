@@ -28,6 +28,7 @@ mod shelf;
 mod shell;
 mod single;
 mod stitch;
+mod sync;
 mod timers;
 mod trash;
 

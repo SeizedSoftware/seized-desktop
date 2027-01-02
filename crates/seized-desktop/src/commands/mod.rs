@@ -54,6 +54,14 @@ pub fn run(cli: Cli) -> Result<(), Error> {
     start(command)
 }
 
+fn sync() -> Result<(), Error> {
+    match crate::sync::now()? {
+        Some(done) => println!("{done}"),
+        None => println!("Pick a folder under Sync in the settings first"),
+    }
+    Ok(())
+}
+
 fn start(command: Command) -> Result<(), Error> {
     // A file with a mistake in it is no reason not to start.
     desktop_ui::shell::wear(&ShellConfig::load().unwrap_or_default().look);
@@ -111,6 +119,7 @@ fn start(command: Command) -> Result<(), Error> {
         Command::Laser { switch } => laser::run(switch),
         Command::Settings => settings::run(),
         Command::Desktop => desktop::run(),
+        Command::Sync => sync(),
         Command::Setup { action } => desktop::setup(action),
         Command::Catalogue => catalogue::run(overlay),
         Command::Ruler(args) => ruler::run(&args, overlay),

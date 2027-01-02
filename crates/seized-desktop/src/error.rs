@@ -147,6 +147,8 @@ pub enum Error {
     #[error(transparent)]
     ShellConfig(#[from] desktop_core::shell::ShellConfigError),
     #[error(transparent)]
+    Sync(#[from] crate::sync::SyncError),
+    #[error(transparent)]
     Wear(#[from] desktop_shell::cosmic::WearError),
     #[error(transparent)]
     Desktop(#[from] desktop_ui::desktop::DesktopError),

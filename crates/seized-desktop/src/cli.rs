@@ -27,6 +27,8 @@ pub enum Command {
     },
     /// Arrange the bar, the wallpaper, the theme and the widgets
     Desktop,
+    /// Bring notes, snippets, tools and setups to your other computers now
+    Sync,
     /// Keep the whole arrangement under a name, or use one you kept
     Setup {
         #[command(subcommand)]

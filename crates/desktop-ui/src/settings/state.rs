@@ -21,15 +21,17 @@ pub enum Section {
     Recordings,
     Text,
     Laser,
+    Sync,
     Hotkeys,
 }
 
 impl Section {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Screenshots,
         Self::Recordings,
         Self::Text,
         Self::Laser,
+        Self::Sync,
         Self::Hotkeys,
     ];
 
@@ -39,6 +41,7 @@ impl Section {
             Self::Recordings => "Recordings",
             Self::Text => "Text and clipboard",
             Self::Laser => "Laser pointer",
+            Self::Sync => "Sync",
             Self::Hotkeys => "Hotkeys",
         }
     }
@@ -71,6 +74,8 @@ pub enum Item {
     Pick(Pick),
     ScreenshotFolder,
     RecordingFolder,
+    /// Shared with the user's other computers.
+    SyncFolder,
     Switch(Switch),
     Language(String),
     Hotkey(Target),
@@ -178,6 +183,7 @@ impl Settings {
         match item {
             Item::ScreenshotFolder => folder(self.config.screenshot.resolved_directory()),
             Item::RecordingFolder => folder(self.config.recording.resolved_directory()),
+            Item::SyncFolder => folder(self.config.sync.directory.clone()),
             Item::Switch(Switch::Edit) => Value::Switch(self.config.screenshot.edit),
             Item::Switch(Switch::Save) => Value::Switch(self.config.screenshot.save),
             Item::Switch(Switch::Copy) => Value::Switch(self.config.screenshot.copy),
@@ -257,6 +263,7 @@ impl Settings {
                 Item::Switch(Switch::LaserTrail),
                 Item::Hotkey(Target::Tool(ToolId::Laser)),
             ],
+            Section::Sync => vec![Item::SyncFolder],
             Section::Hotkeys => Target::all().map(Item::Hotkey).collect(),
         };
     }
@@ -275,7 +282,7 @@ impl Settings {
         };
         let mut config = self.config.clone();
         match &item {
-            Item::ScreenshotFolder | Item::RecordingFolder => {
+            Item::ScreenshotFolder | Item::RecordingFolder | Item::SyncFolder => {
                 let Value::Folder(folder) = self.value(&item) else {
                     return Effect::None;
                 };
@@ -373,6 +380,7 @@ impl Settings {
                 config.recording.directory = None;
                 config.recording.directory = chosen(config.recording.resolved_directory());
             }
+            Some(Item::SyncFolder) => config.sync.directory = chosen(None),
             _ => return,
         }
         if self.save(config) {

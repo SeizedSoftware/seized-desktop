@@ -40,6 +40,7 @@ pub struct Config {
     pub recording: RecordingConfig,
     pub text: TextConfig,
     pub laser: LaserConfig,
+    pub sync: SyncConfig,
     /// Earlier versions had research here. Read so those files still load,
     /// and not used.
     #[serde(rename = "research")]
@@ -169,6 +170,14 @@ pub struct TextConfig {
     /// The languages to read, such as `eng` and `nld`. Empty means every one
     /// that is installed.
     pub languages: Vec<String>,
+}
+
+/// Keeps notes, snippets, tools and setups the same on several computers.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct SyncConfig {
+    /// A folder that another program syncs. Without one, nothing is synced.
+    pub directory: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
@@ -357,6 +366,11 @@ impl Config {
                 laser.trail != old_laser.trail,
                 &["laser", "trail"],
                 Some(laser.trail.into()),
+            ),
+            (
+                self.sync.directory != before.sync.directory,
+                &["sync", "directory"],
+                folder(&self.sync.directory),
             ),
             (
                 self.text.languages != before.text.languages,
