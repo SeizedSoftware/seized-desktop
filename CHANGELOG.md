@@ -10,11 +10,13 @@ What changed in each version. Versions before 0.21.0 were not public.
   Keep an arrangement as a setup and switch between them.
 - The Super key opens the home while the bar is on, and its search finds your open windows. COSMIC's launcher can keep the
   key.
+- Two copies on one computer no longer mix: the one that shows the bar, or that you install, takes over your hotkeys,
+  the clipboard history and the start at login, and says so.
 - Arrange the home: pin, move and hide tools with Ctrl+E.
 - Sync notes, snippets, your own tools and setups through a folder of your choice.
 - A lock screen, `seized-desktop lock`, and "Seized Desktop" as a choice on the login screen.
 - One file to install with, for every Linux: `sh seized-desktop-*.run`. `seized-desktop uninstall` takes it off again.
-- Settings that another version wrote no longer stop a tool, and installing moves your hotkeys to the new version.
+- Settings that another version wrote no longer stop a tool.
 - Recordings have sound on Fedora and Arch too, and the welcome screen names the packages of your own Linux.
 - Building needs `libpam0g-dev`.
 - Laser pointer: a bright dot with a short fading trail follows your pointer over every window, for presenting.

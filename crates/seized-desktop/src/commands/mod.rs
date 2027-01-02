@@ -1,5 +1,6 @@
 //! What each command does.
 
+mod adopt;
 mod catalogue;
 mod clipboard;
 mod color;
@@ -30,6 +31,7 @@ mod timer;
 mod video;
 mod welcome;
 
+pub use adopt::ADOPT_COMMAND;
 use desktop_core::{note::NoteKind, shell::ShellConfig};
 
 use crate::{
@@ -127,6 +129,7 @@ fn start(command: Command) -> Result<(), Error> {
         Command::Settings => settings::run(),
         Command::Desktop => desktop::run(),
         Command::Install { yes } => install::install(yes),
+        Command::Adopt => adopt::run(),
         Command::Uninstall => install::uninstall(),
         Command::Lock => crate::lock::run(),
         Command::LockScreen => crate::lock::show(),

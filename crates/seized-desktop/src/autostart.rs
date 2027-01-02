@@ -36,6 +36,16 @@ impl Entry {
         self.path().is_ok_and(|path| path.exists())
     }
 
+    /// Whether it is enabled for another copy of this program.
+    pub fn is_of_another(&self, arguments: &str) -> io::Result<bool> {
+        let program = std::env::current_exe()?;
+        match fs::read_to_string(self.path()?) {
+            Ok(now) => Ok(now != content(self.name, &program, arguments)),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+            Err(error) => Err(error),
+        }
+    }
+
     /// Starts this program with `arguments` from the next time on.
     pub fn enable(&self, arguments: &str) -> io::Result<()> {
         let program = std::env::current_exe()?;

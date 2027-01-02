@@ -65,6 +65,16 @@ impl CosmicShortcuts {
         Ok(read(&self.custom)?.find(target))
     }
 
+    /// Makes every hotkey of ours start this program. They may name another copy
+    /// of it. Tells whether that changed anything.
+    pub fn adopt(&self) -> Result<bool, HotkeyStoreError> {
+        let Some(changed) = read(&self.custom)?.starting(&self.program) else {
+            return Ok(false);
+        };
+        write(&self.custom, &changed)?;
+        Ok(true)
+    }
+
     /// Refuses a combination that something else uses.
     pub fn assign(&self, target: Target, hotkey: &Hotkey) -> Result<(), HotkeyStoreError> {
         let custom = read(&self.custom)?.remove(target);

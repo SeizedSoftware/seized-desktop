@@ -9,6 +9,8 @@ use std::{ops::Range, path::Path};
 use desktop_core::hotkey::{Hotkey, Modifiers, Target};
 use serde::Deserialize;
 
+use super::command;
+
 /// The text of a shortcuts file: `{ binding: action, ... }`.
 #[derive(Debug, Clone)]
 pub struct Document {
@@ -26,6 +28,8 @@ struct Entry {
     /// `None` when Seized Desktop cannot express the combination.
     hotkey: Option<Hotkey>,
     action: String,
+    /// Where the action starts.
+    action_at: usize,
 }
 
 /// COSMIC's notation for a combination.
@@ -113,6 +117,30 @@ impl Document {
         // The text is built from a parsed document and a checked entry. Should
         // it not parse after all, change nothing.
         Self::parse(text).unwrap_or(base)
+    }
+
+    /// The document in which our hotkeys start `program`, as the shell reads
+    /// it. They keep their keys, also when a target has more than one. `None`
+    /// when they all do so already.
+    pub fn starting(&self, program: &str) -> Option<Self> {
+        let mut text = self.text.clone();
+        let mut has_changed = false;
+        for entry in self.entries.iter().rev() {
+            let Some(target) = Target::all().find(|target| entry.starts(*target)) else {
+                continue;
+            };
+            let command = command(program, target);
+            if entry.command().as_ref() == Some(&command) {
+                continue;
+            }
+            let place = entry.action_at;
+            text.replace_range(
+                place..place + entry.action.len(),
+                &format!("Spawn({command:?})"),
+            );
+            has_changed = true;
+        }
+        Self::parse(text).filter(|_| has_changed)
     }
 
     fn without(&self, unwanted: impl Fn(&Entry) -> bool) -> Self {
@@ -236,10 +264,12 @@ fn scan(text: &str) -> Option<(Vec<Entry>, usize)> {
 
 /// `first` and `last` enclose the entry; the action ends at `end`.
 fn entry(text: &str, first: usize, last: usize, colon: usize, end: usize) -> Option<Entry> {
+    let action = text.get(colon + 1..end)?;
     Some(Entry {
         span: text[..first].trim_end().len()..last,
         hotkey: read_binding(text.get(first..colon)?),
-        action: text.get(colon + 1..end)?.trim().to_owned(),
+        action: action.trim().to_owned(),
+        action_at: end - action.trim_start().len(),
     })
 }
 
@@ -303,6 +333,27 @@ mod tests {
 
     fn parse(text: &str) -> Document {
         Document::parse(text.to_owned()).unwrap()
+    }
+
+    #[test]
+    fn hotkeys_move_to_another_program_and_the_rest_stays() {
+        let old = r#"{
+    // mine
+    (modifiers: [Alt], key: "s"): Spawn("/old/seized-desktop laser"),
+    (modifiers: [Alt], key: "l"):   Spawn("'/a b/seized-desktop' laser"), // twice
+    (modifiers: [Super], key: "Up"): PreviousWorkspace,
+    (modifiers: [Alt], key: "x"): Spawn("firefox")
+}"#;
+        let moved = parse(old).starting("/new one/seized-desktop").unwrap();
+        let expected = old
+            .replace(
+                "/old/seized-desktop laser",
+                "'/new one/seized-desktop' laser",
+            )
+            .replace("'/a b/", "'/new one/");
+        assert_eq!(moved.text(), expected);
+        assert!(moved.starting("/new one/seized-desktop").is_none());
+        assert!(parse("").starting("/x/seized-desktop").is_none());
     }
 
     #[test]

@@ -33,6 +33,8 @@ pub enum Command {
         #[arg(long)]
         yes: bool,
     },
+    #[command(name = crate::commands::ADOPT_COMMAND, hide = true)]
+    Adopt,
     /// Take it off this computer, and give COSMIC back what was changed
     Uninstall,
     /// Lock the screen with our own lock screen

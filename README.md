@@ -301,7 +301,8 @@ seized-desktop hotkey set Ctrl+Alt+S region --replace    # take it from another 
 
 This works on COSMIC, where the hotkeys also appear in the keyboard settings under custom shortcuts. Seized Desktop does
 not take over a combination that is already in use, unless you add `--replace`. A hotkey starts the `seized-desktop` you
-set it with, so install it first.
+set it with. With two copies on one computer, the one that shows the bar takes over the hotkeys, the clipboard history
+and the start at login. Without the bar, the one that you install does.
 
 ### Settings
 

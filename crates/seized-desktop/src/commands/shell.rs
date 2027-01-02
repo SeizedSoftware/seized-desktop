@@ -18,6 +18,19 @@ pub fn turn_on() -> Result<(), Error> {
         .map_err(Error::Autostart)
 }
 
+/// Starts this copy at the next login, when it was another one until now.
+pub fn adopt() -> Result<(), Error> {
+    if autostart::SHELL
+        .is_of_another(watch::WATCH_COMMAND)
+        .map_err(Error::Autostart)?
+    {
+        autostart::SHELL
+            .enable(watch::WATCH_COMMAND)
+            .map_err(Error::Autostart)?;
+    }
+    Ok(())
+}
+
 pub fn turn_off() -> Result<(), Error> {
     autostart::SHELL.disable().map_err(Error::Autostart)?;
     watch::stop()

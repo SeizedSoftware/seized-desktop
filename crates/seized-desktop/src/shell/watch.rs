@@ -58,10 +58,14 @@ pub fn is_running() -> bool {
     matches!(Lock::claim(WATCH), Ok(None))
 }
 
-/// Starts it in the background, and waits until the bar is there.
+/// Starts it in the background, and waits until the bar is there. The bar of
+/// another copy makes way for it.
 pub fn start() -> Result<(), Error> {
     if is_running() {
-        return Ok(());
+        if !helper::is_of_another(&[WATCH_COMMAND]).map_err(Error::Shell)? {
+            return Ok(());
+        }
+        stop()?;
     }
     helper::start(&[WATCH_COMMAND]).map_err(Error::Shell)?;
     for _ in 0..200 {

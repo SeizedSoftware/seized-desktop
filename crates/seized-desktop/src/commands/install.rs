@@ -9,11 +9,10 @@ use std::{
     process::Command,
 };
 
-use desktop_core::{ShellConfig, Target, files, hotkey::HotkeyStore};
-use desktop_hotkeys::CosmicShortcuts;
+use desktop_core::{ShellConfig, Target, files};
 use directories::BaseDirs;
 
-use super::{clipboard, desktop, hotkey, shell};
+use super::{adopt::ADOPT_COMMAND, clipboard, desktop, hotkey, shell};
 use crate::{
     autostart,
     error::Error,
@@ -118,12 +117,8 @@ pub fn install(yes: bool) -> Result<(), Error> {
     }
     copy(&places).map_err(Error::Install)?;
     println!("Installed in {}", places.program.display());
-    move_hotkeys(&places.program);
-    if clipboard::is_on() {
-        // The helper of an older copy goes on until somebody stops it.
-        clipboard::stop_helper()?;
-        run_installed(&places.program, &["clipboard", "on"]);
-    }
+    // From its new place, as it takes over for the program it is.
+    run_installed(&places.program, &[ADOPT_COMMAND]);
     offer_packages(yes);
     let wants_shell = was_on
         || fit == Fit::Everything
@@ -171,22 +166,6 @@ fn copy(places: &Places) -> io::Result<()> {
         }
     }
     Ok(())
-}
-
-/// Those that the user has start the program that is installed now. They may
-/// name an older copy somewhere else.
-fn move_hotkeys(program: &Path) {
-    // Only COSMIC keeps hotkeys for us.
-    let Ok(mut hotkeys) = CosmicShortcuts::open(program) else {
-        return;
-    };
-    for target in Target::all() {
-        if let Some(hotkey) = hotkeys.get(target)
-            && let Err(problem) = hotkeys.set(target, &hotkey)
-        {
-            println!("{hotkey} still starts the older version: {problem}");
-        }
-    }
 }
 
 /// With the whole path, as `~/.local/bin` is not where every desktop looks.
