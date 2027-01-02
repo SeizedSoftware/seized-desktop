@@ -9,6 +9,7 @@ use std::{
         mpsc::{self, Receiver},
     },
     thread,
+    time::Duration,
 };
 
 use desktop_core::{
@@ -22,7 +23,7 @@ use desktop_ui::{
 };
 use directories::{BaseDirs, UserDirs};
 
-use crate::{cli::SetupAction, commands::shell, error::Error, shell::watch};
+use crate::{cli::SetupAction, commands::shell, error::Error, shell::watch, single::Lock};
 
 /// Small copies of the wallpapers are this wide. The preview is not wider.
 const PICTURE: u32 = 640;
@@ -122,6 +123,9 @@ pub fn follow(config: &ShellConfig) -> Result<(), Error> {
     let Some(cosmic) = Cosmic::open().filter(Cosmic::is_here) else {
         return Ok(());
     };
+    // The window, the shell and the sync all come here. Two at once could take
+    // what the other just set for what the user had.
+    let _lock = wait_for_turn()?;
     let program = std::env::current_exe().map_err(Error::OwnPath)?;
     let command = |name| format!("{} {name}", program.display());
     let commands = Commands {
@@ -129,6 +133,18 @@ pub fn follow(config: &ShellConfig) -> Result<(), Error> {
         lock: command(crate::lock::LOCK_COMMAND),
     };
     Ok(cosmic::wear(&cosmic, config, &commands)?)
+}
+
+fn wait_for_turn() -> Result<Lock, Error> {
+    /// The accent takes longest, as COSMIC builds its theme again.
+    const TRIES: u32 = 100;
+    for _ in 0..TRIES {
+        if let Some(lock) = Lock::claim("seized-desktop-cosmic")? {
+            return Ok(lock);
+        }
+        thread::sleep(Duration::from_millis(100));
+    }
+    Err(Error::Said("COSMIC's settings are still changing".into()))
 }
 
 /// Those that can be read.

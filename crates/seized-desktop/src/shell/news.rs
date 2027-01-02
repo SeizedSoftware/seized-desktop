@@ -31,7 +31,9 @@ use desktop_ui::shell::News;
 use jiff::Zoned;
 
 use super::icons::Icons;
-use crate::{apps, error::Error, meters::Load, notes::Folder, sync, timers::Timers};
+use crate::{
+    apps, commands::desktop, error::Error, meters::Load, notes::Folder, sync, timers::Timers,
+};
 
 /// Between two looks at how the computer is doing.
 const VITALS: Duration = Duration::from_secs(2);
@@ -258,6 +260,17 @@ fn wireless(tell: Sender<News>) -> Sender<()> {
     look
 }
 
+/// Also after a change in the file by hand, and when this program moved since
+/// COSMIC heard where it is.
+fn match_cosmic(config: &ShellConfig) {
+    let config = config.clone();
+    thread::spawn(move || {
+        if let Err(problem) = desktop::follow(&config) {
+            eprintln!("seized-desktop: {problem}");
+        }
+    });
+}
+
 /// The clock, the timers, and the files the user may change.
 fn every_second(mut config: ShellConfig, tell: Sender<News>) {
     thread::spawn(move || {
@@ -266,6 +279,7 @@ fn every_second(mut config: ShellConfig, tell: Sender<News>) {
         let mut changed = config_changed();
         let mut notes = Vec::new();
         let mut reads_notes = 0u32;
+        match_cosmic(&config);
         loop {
             let mut news = Vec::new();
             if config_changed() != changed {
@@ -275,6 +289,7 @@ fn every_second(mut config: ShellConfig, tell: Sender<News>) {
                     && new != config
                 {
                     config = new;
+                    match_cosmic(&config);
                     news.push(News::Config(Box::new(config.clone())));
                 }
             }

@@ -8,6 +8,7 @@
 use std::{
     fs,
     io::{BufRead, BufReader, Write},
+    os::unix::net::UnixStream,
     path::{Path, PathBuf},
     process::{Child, Stdio},
     sync::mpsc::{self, Receiver, Sender},
@@ -27,7 +28,12 @@ use desktop_ui::{
 };
 use jiff::Zoned;
 
-use crate::{error::Error, helper, shell::news::read_clock, single::Lock};
+use crate::{
+    error::Error,
+    helper,
+    shell::news::read_clock,
+    single::{Lock, runtime_folder},
+};
 
 pub const LOCK_COMMAND: &str = "lock";
 /// The hidden command of the lock screen itself.
@@ -63,12 +69,24 @@ pub fn run() -> Result<(), Error> {
         if status.success() {
             return Ok(());
         }
+        if !is_desktop_there() {
+            return Ok(());
+        }
         // Another lock screen has it, or this desktop has no such thing.
         if !was_up {
             return leave_to_desktop();
         }
         thread::sleep(PAUSE);
     }
+}
+
+/// Whether there is still something to lock. It is gone after the user is
+/// logged out from elsewhere.
+fn is_desktop_there() -> bool {
+    std::env::var_os("WAYLAND_DISPLAY")
+        // An absolute path stays one.
+        .map(|name| runtime_folder().join(name))
+        .is_some_and(|path| UnixStream::connect(path).is_ok())
 }
 
 fn leave_to_desktop() -> Result<(), Error> {
