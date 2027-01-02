@@ -335,7 +335,7 @@ fn first_lines() -> Vec<String> {
 }
 
 /// Without `seconds`, those stay empty, so it only changes each minute.
-fn read_clock(now: &Zoned, seconds: bool) -> Clock {
+pub fn read_clock(now: &Zoned, seconds: bool) -> Clock {
     let text = |format: &str| now.strftime(format).to_string();
     Clock {
         hour: text("%H"),

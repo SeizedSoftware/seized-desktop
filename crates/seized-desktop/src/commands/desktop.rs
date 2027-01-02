@@ -15,7 +15,7 @@ use desktop_core::{
     Frame, Size,
     shell::{Setups, ShellConfig},
 };
-use desktop_shell::cosmic::{self, Cosmic};
+use desktop_shell::cosmic::{self, Commands, Cosmic};
 use desktop_ui::{
     desktop::{self, Facts, Job, News},
     window::Inbox,
@@ -123,11 +123,12 @@ pub fn follow(config: &ShellConfig) -> Result<(), Error> {
         return Ok(());
     };
     let program = std::env::current_exe().map_err(Error::OwnPath)?;
-    Ok(cosmic::wear(
-        &cosmic,
-        config,
-        &format!("{} menu", program.display()),
-    )?)
+    let command = |name| format!("{} {name}", program.display());
+    let commands = Commands {
+        menu: command("menu"),
+        lock: command(crate::lock::LOCK_COMMAND),
+    };
+    Ok(cosmic::wear(&cosmic, config, &commands)?)
 }
 
 /// Those that can be read.

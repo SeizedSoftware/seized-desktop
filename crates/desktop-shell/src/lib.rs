@@ -4,6 +4,7 @@
 mod bus;
 pub mod cosmic;
 pub mod desk;
+pub mod login;
 pub mod network;
 pub mod notices;
 pub mod power;

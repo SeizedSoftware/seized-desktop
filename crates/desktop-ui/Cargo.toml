@@ -11,6 +11,7 @@ publish.workspace = true
 [dependencies]
 iced.workspace = true
 iced_layershell.workspace = true
+iced_sessionlock.workspace = true
 image.workspace = true
 desktop-annotate.workspace = true
 desktop-core.workspace = true

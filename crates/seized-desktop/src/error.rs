@@ -152,6 +152,10 @@ pub enum Error {
     Wear(#[from] desktop_shell::cosmic::WearError),
     #[error(transparent)]
     Desktop(#[from] desktop_ui::desktop::DesktopError),
+    #[error(transparent)]
+    LockWindow(#[from] desktop_ui::lock::LockError),
+    #[error("could not start the lock screen")]
+    LockScreen(#[source] io::Error),
     /// A message that says it all.
     #[error("{0}")]
     Said(String),

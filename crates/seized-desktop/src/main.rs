@@ -14,6 +14,7 @@ mod disk;
 mod error;
 mod helper;
 mod input;
+mod lock;
 mod meters;
 mod notes;
 mod ocr;
@@ -49,6 +50,7 @@ fn main() -> ExitCode {
                     action: Some(ClipboardAction::Watch)
                 }
                 | Command::ServeShell
+                | Command::LockScreen
         )
     );
     match commands::run(cli) {

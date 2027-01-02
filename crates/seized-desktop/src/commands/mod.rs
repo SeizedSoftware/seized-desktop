@@ -119,6 +119,8 @@ fn start(command: Command) -> Result<(), Error> {
         Command::Laser { switch } => laser::run(switch),
         Command::Settings => settings::run(),
         Command::Desktop => desktop::run(),
+        Command::Lock => crate::lock::run(),
+        Command::LockScreen => crate::lock::show(),
         Command::Sync => sync(),
         Command::Setup { action } => desktop::setup(action),
         Command::Catalogue => catalogue::run(overlay),

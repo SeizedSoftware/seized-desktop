@@ -25,10 +25,16 @@ pub enum WearError {
     Accent(String),
 }
 
+/// The commands that COSMIC's shortcuts can start instead of its own.
+pub struct Commands {
+    /// Opens the home.
+    pub menu: String,
+    pub lock: String,
+}
+
 /// Goes on after a failure, so one setting that cannot change does not keep
-/// the others from it. Returns the first failure. `menu` is the command that
-/// opens the home.
-pub fn wear(cosmic: &Cosmic, config: &ShellConfig, menu: &str) -> Result<(), WearError> {
+/// the others from it. Returns the first failure.
+pub fn wear(cosmic: &Cosmic, config: &ShellConfig, commands: &Commands) -> Result<(), WearError> {
     let desktop = &config.desktop;
     let mode = desktop.theme;
     let results = [
@@ -39,23 +45,16 @@ pub fn wear(cosmic: &Cosmic, config: &ShellConfig, menu: &str) -> Result<(), Wea
         named("tiling", tiles(cosmic, desktop.tiles)),
         named(
             "shortcuts",
-            super_key(cosmic, desktop.super_key.then_some(menu)),
+            actions(
+                cosmic,
+                &[
+                    (SUPER, &commands.menu, desktop.super_key),
+                    (LOCK, &commands.lock, desktop.lock),
+                ],
+            ),
         ),
     ];
     results.into_iter().collect()
-}
-
-/// Everything as it was before the first change of ours, but for the panel,
-/// which goes with the shell.
-pub fn put_back_all(cosmic: &Cosmic) -> Result<(), WearError> {
-    wear(cosmic, &ShellConfig::default(), "")
-}
-
-/// Whether there is something to put back.
-pub fn is_worn(cosmic: &Cosmic) -> bool {
-    let keys = [DARK, BY_DAYLIGHT, TILES, TILES_WHERE, ACTIONS];
-    let mut keys = keys.iter().chain(&WALLPAPERS).chain(&ONE_WALLPAPER);
-    keys.any(|key| cosmic.is_changed(*key)) || theme::is_worn(cosmic)
 }
 
 fn named(what: &'static str, result: io::Result<()>) -> Result<(), WearError> {
@@ -136,26 +135,43 @@ fn quoted(text: &str) -> String {
 
 /// The action behind the Super key.
 const SUPER: &str = "Launcher";
+const LOCK: &str = "LockScreen";
 
-/// Only touches its own line: the other actions in the file are the user's,
+/// Gives each action our command, or back what the user had.
+///
+/// Only touches those lines: the other actions in the file are the user's,
 /// also those they change after this.
-fn super_key(cosmic: &Cosmic, menu: Option<&str>) -> io::Result<()> {
-    if let Some(menu) = menu {
-        let now = cosmic.own(ACTIONS)?.unwrap_or_default();
-        let wanted = with_action(&now, Some(&quoted(menu)));
-        return want(cosmic, ACTIONS, Some(&wanted));
-    }
-    let Some(before) = cosmic.kept(ACTIONS)? else {
+fn actions(cosmic: &Cosmic, wanted: &[(&str, &str, bool)]) -> io::Result<()> {
+    let kept = cosmic.kept(ACTIONS)?;
+    let uses_ours = wanted.iter().any(|(.., on)| *on);
+    if !uses_ours && kept.is_none() {
         return Ok(());
-    };
+    }
     let now = cosmic.own(ACTIONS)?.unwrap_or_default();
-    let before = before.unwrap_or_default();
-    let rest = with_action(&now, action(&before));
-    if before.is_empty() && entries(&rest).is_empty() {
+    let before = kept.flatten().unwrap_or_default();
+    let mut next = now.clone();
+    for (name, ours, on) in wanted {
+        if *on {
+            next = with_action(&next, name, Some(&quoted(ours)));
+        } else if action(&next, name).is_some_and(|now| is_same(now, ours)) {
+            next = with_action(&next, name, action(&before, name));
+        }
+    }
+    if uses_ours {
+        return want(cosmic, ACTIONS, Some(&next));
+    }
+    if before.is_empty() && entries(&next).is_empty() {
         return cosmic.put_back(ACTIONS);
     }
-    cosmic.set(ACTIONS, &rest)?;
+    cosmic.set(ACTIONS, &next)?;
     cosmic.forget(ACTIONS)
+}
+
+/// Whether the command in the file is this one of ours, also when the program
+/// was somewhere else at the time.
+fn is_same(in_file: &str, ours: &str) -> bool {
+    let last = |command: &str| command.rsplit('/').next().map(str::to_owned);
+    last(in_file.trim_matches('"')) == last(ours)
 }
 
 /// The entries of a map such as `{ Launcher: "x", Terminal: "y" }`, each with
@@ -189,24 +205,26 @@ fn entries(text: &str) -> Vec<&str> {
     entries
 }
 
-/// The command of [`SUPER`] in an entry, in quotes.
-fn command(entry: &str) -> Option<&str> {
+/// The command of the action `name` in an entry, in quotes.
+fn command<'a>(entry: &'a str, name: &str) -> Option<&'a str> {
     let mut lines = entry.trim().lines().map(str::trim);
     let line = lines.find(|line| !line.is_empty() && !line.starts_with("//"))?;
-    let command = line.strip_prefix(SUPER)?.trim_start().strip_prefix(':')?;
+    let command = line.strip_prefix(name)?.trim_start().strip_prefix(':')?;
     Some(command.trim())
 }
 
-fn action(text: &str) -> Option<&str> {
-    entries(text).into_iter().find_map(command)
+fn action<'a>(text: &'a str, name: &str) -> Option<&'a str> {
+    entries(text)
+        .into_iter()
+        .find_map(|entry| command(entry, name))
 }
 
-fn with_action(text: &str, command_now: Option<&str>) -> String {
+fn with_action(text: &str, name: &str, command_now: Option<&str>) -> String {
     let others = entries(text)
         .into_iter()
-        .filter(|entry| command(entry).is_none())
+        .filter(|entry| command(entry, name).is_none())
         .map(|entry| format!("    {},\n", entry.trim()));
-    let ours = command_now.map(|command| format!("    {SUPER}: {command},\n"));
+    let ours = command_now.map(|command| format!("    {name}: {command},\n"));
     format!("{{\n{}}}", others.chain(ours).collect::<String>())
 }
 
@@ -220,32 +238,55 @@ mod tests {
     const USERS: &str = "{\n    /// Mine, with a \"comma\", in it\n    Terminal: \"foot -e \\\"a, b\\\"\",\n    \
                          Launcher: \"rofi\",\n}";
 
+    fn commands(folder: &str) -> Commands {
+        Commands {
+            menu: format!("{folder}/it menu"),
+            lock: format!("{folder}/it lock"),
+        }
+    }
+
     #[test]
-    fn only_the_super_key_changes_in_the_users_actions() {
-        let changed = with_action(USERS, Some("\"home\""));
+    fn only_one_line_changes_in_the_users_actions() {
+        let changed = with_action(USERS, SUPER, Some("\"home\""));
         assert!(changed.contains("foot -e \\\"a, b\\\""));
         assert!(changed.contains("/// Mine, with a \"comma\", in it"));
-        assert_eq!(action(&changed), Some("\"home\""));
+        assert_eq!(action(&changed, SUPER), Some("\"home\""));
         assert_eq!(entries(&changed).len(), 2);
-        assert_eq!(action(&with_action(USERS, None)), None);
+        assert_eq!(action(&with_action(USERS, SUPER, None), SUPER), None);
         assert_eq!(
-            with_action("", Some("\"home\"")),
+            with_action("", SUPER, Some("\"home\"")),
             "{\n    Launcher: \"home\",\n}"
         );
     }
 
     #[test]
-    fn the_super_key_goes_back_and_later_choices_stay() {
+    fn actions_go_back_one_by_one_and_later_choices_stay() {
         let cosmic = cosmic("super");
         cosmic.set(ACTIONS, USERS).unwrap();
         cosmic.forget(ACTIONS).unwrap();
-        super_key(&cosmic, Some("home")).unwrap();
+        let mut config = ShellConfig::default();
+        let now = |name| {
+            let all = cosmic.get(ACTIONS).unwrap();
+            action(&all, name).map(str::to_owned)
+        };
+        config.desktop.super_key = true;
+        config.desktop.lock = true;
+        wear(&cosmic, &config, &commands("/old")).unwrap();
+        assert_eq!(now(LOCK).as_deref(), Some("\"/old/it lock\""));
         // The user picks another terminal while ours is in use.
-        let now = cosmic.get(ACTIONS).unwrap().replace("foot", "kitty");
-        files::replace(&cosmic.own.join(ACTIONS.path()), now.as_bytes()).unwrap();
-        super_key(&cosmic, None).unwrap();
-        let after = cosmic.get(ACTIONS).unwrap();
-        assert!(after.contains("kitty") && after.contains("\"rofi\""));
+        let changed = cosmic.get(ACTIONS).unwrap().replace("foot", "kitty");
+        files::replace(&cosmic.own.join(ACTIONS.path()), changed.as_bytes()).unwrap();
+
+        // The program moved meanwhile.
+        config.desktop.super_key = false;
+        wear(&cosmic, &config, &commands("/new")).unwrap();
+        assert_eq!(now(SUPER).as_deref(), Some("\"rofi\""));
+        assert_eq!(now(LOCK).as_deref(), Some("\"/new/it lock\""));
+
+        config.desktop.lock = false;
+        wear(&cosmic, &config, &commands("/new")).unwrap();
+        assert_eq!(now(LOCK), None);
+        assert!(now("Terminal").unwrap().contains("kitty"));
         assert!(!cosmic.is_changed(ACTIONS));
     }
 
@@ -266,23 +307,23 @@ mod tests {
             },
             ..ShellConfig::default()
         };
-        wear(&cosmic, &config, "home").unwrap();
+        wear(&cosmic, &config, &commands("/old")).unwrap();
         assert_eq!(cosmic.get(DARK).as_deref(), Some("true"));
         assert_eq!(cosmic.get(TILES).as_deref(), Some("true"));
         let wallpaper = cosmic.get(WALLPAPERS[0]).unwrap();
         assert!(wallpaper.contains("moon \\\"1\\\".png"), "{wallpaper}");
         // COSMIC has no separate one for each theme here.
         assert_eq!(cosmic.get(WALLPAPERS[1]), None);
-        assert!(is_worn(&cosmic));
+        assert!(cosmic.is_changed(DARK) && cosmic.is_changed(ACTIONS));
 
         config.desktop.wallpaper = Some("/nowhere/at/all.png".into());
         config.desktop.tiles = None;
         // One that fails does not stop the rest.
-        assert!(wear(&cosmic, &config, "home").is_err());
+        assert!(wear(&cosmic, &config, &commands("/old")).is_err());
         assert_eq!(cosmic.get(TILES), None);
 
-        put_back_all(&cosmic).unwrap();
-        assert!(!is_worn(&cosmic));
+        wear(&cosmic, &ShellConfig::default(), &commands("/old")).unwrap();
+        assert!(!cosmic.is_changed(DARK) && !cosmic.is_changed(ACTIONS));
         assert_eq!(cosmic.get(DARK).as_deref(), Some("false"));
         assert_eq!(cosmic.get(WALLPAPERS[0]).as_deref(), Some("()"));
         assert_eq!(cosmic.get(ACTIONS), None);

@@ -2,7 +2,7 @@
 //! what the user asks of it.
 
 mod icons;
-mod news;
+pub mod news;
 pub mod watch;
 
 use std::{
@@ -20,6 +20,7 @@ use std::{
 use desktop_capture::Capturer;
 use desktop_core::{
     ShellConfig, ToolId,
+    desk::Leave,
     timer::TimerStore,
     tools::{self, Tool},
 };
@@ -42,7 +43,7 @@ use crate::{
     commands::{hotkey, menu},
     control::{self, Asker, Listener},
     error::Error,
-    helper,
+    helper, lock,
     output::clipboard,
     single::{Lock, OVERLAY},
     timers::Timers,
@@ -289,6 +290,11 @@ fn act(
         }
         Order::Save(config) => config.save().map_err(|error| error.to_string())?,
         Order::Start { picked, from_menu } => start(picked, from_menu).map_err(text)?,
+        Order::Leave(Leave::Lock) if ShellConfig::load().is_ok_and(|one| one.desktop.lock) => {
+            own(&[lock::LOCK_COMMAND])
+                .map_err(Error::LockScreen)
+                .map_err(text)?;
+        }
         Order::Leave(how) => power::leave(how)?,
     }
     Ok(())

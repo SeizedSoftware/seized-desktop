@@ -27,6 +27,11 @@ pub enum Command {
     },
     /// Arrange the bar, the wallpaper, the theme and the widgets
     Desktop,
+    /// Lock the screen with our own lock screen
+    #[command(name = crate::lock::LOCK_COMMAND)]
+    Lock,
+    #[command(name = crate::lock::SCREEN_COMMAND, hide = true)]
+    LockScreen,
     /// Bring notes, snippets, tools and setups to your other computers now
     Sync,
     /// Keep the whole arrangement under a name, or use one you kept

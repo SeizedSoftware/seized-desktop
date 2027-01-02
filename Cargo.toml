@@ -25,8 +25,10 @@ directories = "6"
 gif = "0.14"
 iced = { version = "0.14", default-features = false, features = ["advanced", "canvas", "image-without-codecs", "svg", "wgpu", "tiny-skia", "web-colors", "smol", "wayland"] }
 iced_layershell = { version = "0.19.1", default-features = false }
+iced_sessionlock = { version = "0.19.1", default-features = false }
 image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "webp"] }
 jiff = "0.2"
+nonstick = { version = "0.1.2", default-features = false, features = ["link"] }
 png = "0.18"
 qrcode = { version = "0.14", default-features = false }
 ron = "0.12"

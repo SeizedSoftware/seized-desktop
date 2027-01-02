@@ -15,7 +15,7 @@ const PROGRAM: &str = "cosmic-settings";
 /// The dark and the light theme have their own accent.
 const MODES: [&str; 2] = ["Dark", "Light"];
 
-pub fn is_worn(cosmic: &Cosmic) -> bool {
+fn is_worn(cosmic: &Cosmic) -> bool {
     MODES.iter().any(|mode| kept(cosmic, mode).exists())
 }
 

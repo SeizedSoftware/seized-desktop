@@ -68,6 +68,8 @@ pub struct Desktop {
     pub accent: bool,
     /// The Super key opens the home instead of COSMIC's launcher.
     pub super_key: bool,
+    /// Locking shows our lock screen instead of COSMIC's.
+    pub lock: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

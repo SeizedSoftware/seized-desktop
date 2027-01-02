@@ -89,6 +89,7 @@ pub enum Row {
     CosmicAccent,
     Tiles,
     SuperKey,
+    Lock,
     Motion,
     Density,
     Edge,
@@ -214,6 +215,7 @@ impl Page {
                     Row::CosmicAccent,
                     Row::Tiles,
                     Row::SuperKey,
+                    Row::Lock,
                     Row::Density,
                     Row::Motion,
                 ]
@@ -272,6 +274,7 @@ impl Page {
             Row::CosmicAccent => switch(desktop.accent),
             Row::Tiles => among(TILES, &desktop.tiles),
             Row::SuperKey => switch(desktop.super_key),
+            Row::Lock => switch(desktop.lock),
             Row::Motion => switch(look.motion),
             Row::Density => among(DENSITIES, &look.density),
             Row::Edge => {
@@ -439,6 +442,7 @@ impl Page {
                 Row::CosmicAccent => desktop.accent = on,
                 Row::Tiles => pick(&mut desktop.tiles, TILES, choice),
                 Row::SuperKey => desktop.super_key = on,
+                Row::Lock => desktop.lock = on,
                 Row::Motion => look.motion = on,
                 Row::Density => pick(&mut look.density, DENSITIES, choice),
                 Row::Hides => bar.autohide = on,

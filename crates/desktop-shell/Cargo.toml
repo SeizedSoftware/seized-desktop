@@ -11,6 +11,7 @@ publish.workspace = true
 [dependencies]
 desktop-core.workspace = true
 directories.workspace = true
+nonstick.workspace = true
 rustix.workspace = true
 serde.workspace = true
 thiserror.workspace = true
