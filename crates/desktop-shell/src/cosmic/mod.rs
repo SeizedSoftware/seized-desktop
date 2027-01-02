@@ -5,6 +5,11 @@
 //! Before the first change of a setting, what the user had is kept, so it can
 //! always be put back.
 
+mod theme;
+mod wear;
+
+pub use self::wear::{WearError, is_worn, put_back_all, wear};
+
 use std::{
     env, fs, io,
     path::{Path, PathBuf},
@@ -35,6 +40,27 @@ pub const PANELS: Key = Key::new("com.system76.CosmicPanel", "entries");
 
 /// The name of the icon theme, in quotes.
 pub const ICONS: Key = Key::new("com.system76.CosmicTk", "icon_theme");
+
+const DARK: Key = Key::new("com.system76.CosmicTheme.Mode", "is_dark");
+/// Whether the time of day picks the theme.
+const BY_DAYLIGHT: Key = Key::new("com.system76.CosmicTheme.Mode", "auto_switch");
+const TILES: Key = Key::new("com.system76.CosmicComp", "autotile");
+/// Whether tiling is a choice for all workspaces or for each.
+const TILES_WHERE: Key = Key::new("com.system76.CosmicComp", "autotile_behavior");
+/// The commands behind keys such as Super.
+const ACTIONS: Key = Key::new("com.system76.CosmicSettings.Shortcuts", "system_actions");
+/// Newer versions of COSMIC have a wallpaper for each theme. Older ones only
+/// know the first.
+const WALLPAPERS: [Key; 3] = [
+    Key::new("com.system76.CosmicBackground", "all"),
+    Key::new("com.system76.CosmicBackground.Dark", "all"),
+    Key::new("com.system76.CosmicBackground.Light", "all"),
+];
+const ONE_WALLPAPER: [Key; 3] = [
+    Key::new("com.system76.CosmicBackground", "same-on-all"),
+    Key::new("com.system76.CosmicBackground.Dark", "same-on-all"),
+    Key::new("com.system76.CosmicBackground.Light", "same-on-all"),
+];
 
 /// What stands in the place of a setting that had no file.
 const ABSENT: &str = "default";
@@ -91,18 +117,13 @@ impl Cosmic {
     /// Keeps what the user has, unless something is kept already: then that
     /// is from before our first change.
     fn keep(&self, key: Key) -> io::Result<()> {
-        let kept = self.kept.join(key.path());
-        if kept.exists() {
+        if self.is_changed(key) {
             return Ok(());
         }
-        match fs::read(self.own.join(key.path())) {
-            // A first letter tells a value from the lack of one.
-            Ok(value) => files::replace(&kept, &[b"=", value.as_slice()].concat()),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                files::replace(&kept, ABSENT.as_bytes())
-            }
-            Err(error) => Err(error),
-        }
+        // A first letter tells a value from the lack of one.
+        let kept = self.own(key)?.map(|value| format!("={value}"));
+        let kept = kept.as_deref().unwrap_or(ABSENT);
+        files::replace(&self.kept.join(key.path()), kept.as_bytes())
     }
 
     /// Whether it was changed and can be put back.
@@ -113,21 +134,47 @@ impl Cosmic {
     /// Makes it what the user had before our first change. Without a change,
     /// it does nothing.
     pub fn put_back(&self, key: Key) -> io::Result<()> {
-        let kept = self.kept.join(key.path());
-        let path = self.own.join(key.path());
-        let value = match fs::read(&kept) {
-            Ok(value) => value,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
-            Err(error) => return Err(error),
+        let Some(before) = self.kept(key)? else {
+            return Ok(());
         };
-        match value.strip_prefix(b"=") {
-            Some(value) => files::replace(&path, value)?,
-            None => match fs::remove_file(&path) {
-                Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
-                _ => {}
-            },
+        self.restore(key, before.as_deref())?;
+        self.forget(key)
+    }
+
+    /// The user's own file, if they have one.
+    fn own(&self, key: Key) -> io::Result<Option<String>> {
+        match fs::read_to_string(self.own.join(key.path())) {
+            Ok(value) => Ok(Some(value)),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(error),
         }
-        fs::remove_file(kept)
+    }
+
+    /// What the user had: `None` when nothing was changed, and `Some(None)`
+    /// when there was no file.
+    fn kept(&self, key: Key) -> io::Result<Option<Option<String>>> {
+        match fs::read_to_string(self.kept.join(key.path())) {
+            Ok(value) => Ok(Some(value.strip_prefix('=').map(str::to_owned))),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Writes the file without keeping what was there, or takes it away.
+    fn restore(&self, key: Key, value: Option<&str>) -> io::Result<()> {
+        let path = self.own.join(key.path());
+        let Some(value) = value else {
+            return match fs::remove_file(&path) {
+                Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
+                _ => Ok(()),
+            };
+        };
+        files::replace(&path, value.as_bytes())
+    }
+
+    /// What is there now is the user's again.
+    fn forget(&self, key: Key) -> io::Result<()> {
+        fs::remove_file(self.kept.join(key.path()))
     }
 }
 
@@ -135,7 +182,7 @@ impl Cosmic {
 mod tests {
     use super::*;
 
-    fn cosmic(name: &str) -> Cosmic {
+    pub fn cosmic(name: &str) -> Cosmic {
         let folder = env::temp_dir().join(format!("desktop-shell-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&folder);
         let shared = folder.join("shared");

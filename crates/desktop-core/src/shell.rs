@@ -49,6 +49,54 @@ pub struct ShellConfig {
     pub notices: NoticeRules,
     #[serde(deserialize_with = "known")]
     pub widgets: Vec<Widget>,
+    pub desktop: Desktop,
+}
+
+/// How COSMIC itself should look and act. What is not set here stays as the
+/// user has it in COSMIC's settings.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Desktop {
+    pub theme: Option<Mode>,
+    /// A picture.
+    pub wallpaper: Option<PathBuf>,
+    /// Goes through the pictures beside the wallpaper.
+    pub rotate: Rotate,
+    /// Whether windows share the screen instead of lying over each other.
+    pub tiles: Option<bool>,
+    /// Gives COSMIC the accent of [`Look`].
+    pub accent: bool,
+    /// The Super key opens the home instead of COSMIC's launcher.
+    pub super_key: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Mode {
+    Dark,
+    Light,
+    /// By the time of day.
+    Auto,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Rotate {
+    #[default]
+    Never,
+    Often,
+    Hourly,
+}
+
+impl Rotate {
+    /// How many seconds a picture stays.
+    pub fn seconds(self) -> Option<u32> {
+        match self {
+            Self::Never => None,
+            Self::Often => Some(300),
+            Self::Hourly => Some(3600),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -683,6 +731,8 @@ mod tests {
         config.bar.edge = Edge::Left;
         config.bar.pin("firefox.desktop", true);
         config.home.shift_section(Module::Files, -1);
+        config.desktop.wallpaper = Some("/pictures/moon.png".into());
+        config.desktop.rotate = Rotate::Hourly;
         config.widgets.push(Widget {
             kind: WidgetKind::Clock,
             corner: Corner::BottomLeft,
