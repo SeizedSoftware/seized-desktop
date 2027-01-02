@@ -25,10 +25,8 @@ pub fn view<Message: 'static>(locked: &Locked) -> Element<'_, Message> {
             .into(),
         None => space().into(),
     };
-    let shade = container(canvas(Field).width(Fill).height(Fill)).style(|_: &Theme| {
-        let shade = container::background(faded(PANEL, 0.62));
-        shade
-    });
+    let shade = container(canvas(Field).width(Fill).height(Fill))
+        .style(|_: &Theme| container::background(faded(PANEL, 0.62)));
     stack![
         container(picture)
             .width(Fill)

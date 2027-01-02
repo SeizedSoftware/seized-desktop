@@ -342,7 +342,7 @@ fn best(pictures: &Value<'_>) -> Option<Icon> {
         );
         pixels(width, height, |x, y| {
             let at = (y * width + x) * 4;
-            let [alpha, red, green, blue] = *bytes.get(at..at + 4)?.as_array()?;
+            let [alpha, red, green, blue] = *bytes.get(at..)?.first_chunk()?;
             Some([red, green, blue, alpha])
         })
     };

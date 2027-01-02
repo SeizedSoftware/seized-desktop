@@ -128,8 +128,10 @@ impl Server {
             body: plain(body),
             urgency,
             actions: actions
-                .chunks_exact(2)
-                .map(|pair| (pair[0].clone(), pair[1].clone()))
+                .as_chunks()
+                .0
+                .iter()
+                .map(|[key, words]| (key.clone(), words.clone()))
                 .collect(),
             time: match expire_timeout {
                 0 => Some(Duration::MAX),
