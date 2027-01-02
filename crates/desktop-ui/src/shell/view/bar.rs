@@ -350,9 +350,9 @@ impl<'a> Bar<'a> {
                 .length(28)
                 .girth(4)
                 .style(bar_style(color));
-            row![text(name).size(10).color(MUTED), level]
-                .spacing(6)
-                .align_y(Center)
+            // An upright bar has no room for words beside them.
+            let name = (!self.upright).then(|| text(name).size(10).color(MUTED));
+            row![].push(name).push(level).spacing(6).align_y(Center)
         };
         let content = column![
             meter("CPU", vitals.processor),

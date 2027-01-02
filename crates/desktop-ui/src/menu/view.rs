@@ -445,15 +445,16 @@ fn tile<'a>(
     } = shape;
     let large = height >= 76.0;
     let about_size = if large { size::BODY } else { size::SMALL };
-    let name = text(tool.name)
-        .size(name_size(height))
-        .color(mix(faded(INK, 0.86), INK, lit))
-        .wrapping(Wrapping::None);
     let hotkey = menu.hotkey(Target::Tool(tool.id));
     // Room for the words: the card, less its padding, the indent and a hotkey.
     let chip = hotkey.map_or(0.0, |hotkey| hotkey.to_string().len() as f32 * 7.8 + 16.0);
-    // The row keeps a gap of 16 before the hotkey, also when there is none.
-    let room = width - 2.0 * CARD_PADDING - INDENT - 12.0 - 16.0 - chip;
+    let gap = if hotkey.is_some() { 16.0 } else { 0.0 };
+    let all = width - 2.0 * CARD_PADDING - INDENT - 4.0;
+    let room = all - gap - chip;
+    let name = text(tool.name)
+        .size(name_size(height).min(all / LONGEST_NAME))
+        .color(mix(faded(INK, 0.86), INK, lit))
+        .wrapping(Wrapping::None);
     let lines = if height >= 84.0 { 2 } else { 1 };
     let about = (height >= ROOMY).then(|| {
         text(fit(first_sentence(tool.summary), room, about_size, lines))
@@ -469,12 +470,16 @@ fn tile<'a>(
             .width(Fill),
         hotkey_chip(hotkey),
     ]
-    .spacing(16)
+    .spacing(gap)
     .align_y(Center)
     .height(Fill)
-    .padding(Padding::ZERO.left(INDENT).right(12));
+    .padding(Padding::ZERO.left(INDENT).right(4));
     pick_by_pointer(menu, content.into(), place, height)
 }
+
+/// How wide the longest name of a tool is, for each pixel of its size. Every
+/// name gets the same size, so that one decides.
+const LONGEST_NAME: f32 = 22.0 * 0.6;
 
 /// Smaller in a low row.
 fn name_size(height: f32) -> f32 {
@@ -855,7 +860,20 @@ fn footer(menu: &Menu) -> Element<'_, Input> {
 
 #[cfg(test)]
 mod tests {
-    use super::fit;
+    use desktop_core::tools;
+
+    use super::{LONGEST_NAME, fit};
+
+    #[test]
+    fn no_name_is_longer_than_the_rows_reckon_with() {
+        for tool in tools::ALL {
+            assert!(
+                tool.name.len() as f32 * 0.6 <= LONGEST_NAME,
+                "{}",
+                tool.name
+            );
+        }
+    }
 
     #[test]
     fn long_words_get_two_lines_and_an_ellipsis() {
