@@ -543,8 +543,9 @@ impl Shell {
                     self.menu = MenuState::Behind;
                 }
             }
+            // Also from a tool that ended before it had a window.
             News::ForgetMenu => {
-                if self.menu == MenuState::Behind {
+                if matches!(self.menu, MenuState::Behind | MenuState::Leaving(_)) {
                     self.menu = MenuState::Closed;
                 }
             }
@@ -1219,6 +1220,9 @@ mod tests {
         let later = now + COVERED;
         shell.update(Input::Tick(later), later);
         assert!(!shell.has_menu());
+        shell.leave_menu(now);
+        shell.update(Input::News(News::ForgetMenu), now);
+        assert!(!shell.has_menu(), "the tool failed before it had a window");
         // A tool that never shows a window does not keep the menu open.
         shell.leave_menu(now);
         let later = now + PATIENCE;

@@ -32,33 +32,21 @@ pub enum ConfigError {
 #[error("type the whole path of the folder, starting with / or ~/")]
 pub struct FolderError;
 
-/// Every setting has a default, so the file may be missing or partial.
+/// Every setting has a default, so the file may be missing or partial. What this
+/// version does not know is skipped: a hotkey can still start an older copy,
+/// which must not fail on what a newer one wrote.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
+#[serde(default)]
 pub struct Config {
     pub screenshot: ScreenshotConfig,
     pub recording: RecordingConfig,
     pub text: TextConfig,
     pub laser: LaserConfig,
     pub sync: SyncConfig,
-    /// Earlier versions had research here. Read so those files still load,
-    /// and not used.
-    #[serde(rename = "research")]
-    pub earlier_research: Unused,
-}
-
-/// A part of the file that is read and left alone.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Unused;
-
-impl<'de> Deserialize<'de> for Unused {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        serde::de::IgnoredAny::deserialize(deserializer).map(|_| Self)
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
+#[serde(default)]
 pub struct ScreenshotConfig {
     /// Where screenshots are saved. Defaults to `Screenshots` in the pictures
     /// folder.
@@ -75,7 +63,7 @@ pub struct ScreenshotConfig {
 
 /// The laser pointer: a bright dot that follows the pointer, for presenting.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
+#[serde(default)]
 pub struct LaserConfig {
     pub screens: LaserScreens,
     pub color: LaserColor,
@@ -165,7 +153,7 @@ impl LaserColor {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
+#[serde(default)]
 pub struct TextConfig {
     /// The languages to read, such as `eng` and `nld`. Empty means every one
     /// that is installed.
@@ -174,14 +162,14 @@ pub struct TextConfig {
 
 /// Keeps notes, snippets, tools and setups the same on several computers.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
+#[serde(default)]
 pub struct SyncConfig {
     /// A folder that another program syncs. Without one, nothing is synced.
     pub directory: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
+#[serde(default)]
 pub struct RecordingConfig {
     /// Where recordings are saved. Defaults to `Recordings` in the videos
     /// folder.
@@ -194,7 +182,7 @@ pub struct RecordingConfig {
 
 /// What is heard in a recording.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
+#[serde(default)]
 pub struct Sound {
     pub microphone: bool,
     /// Everything the computer plays.
@@ -482,8 +470,10 @@ mod tests {
     }
 
     #[test]
-    fn a_misspelled_setting_is_an_error() {
-        assert!(toml::from_str::<Config>("[screenshot]\nsaev = false").is_err());
+    fn what_a_newer_version_added_is_skipped() {
+        let text = "[future]\nmoon = 1\n[screenshot]\nsave = false\nsharpness = 2";
+        let config: Config = toml::from_str(text).unwrap();
+        assert!(!config.screenshot.save);
     }
 
     #[test]
