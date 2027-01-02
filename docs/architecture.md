@@ -1,6 +1,6 @@
 # Architecture
 
-One binary, `seized-desktop`, built from eight crates. Dependencies point one way: the binary knows all crates, the
+One binary, `seized-desktop`, built from nine crates. Dependencies point one way: the binary knows all crates, the
 other crates know only the core, and the core knows nothing about Wayland or windows. The one exception: `desktop-ui`
 also uses `desktop-annotate`, to draw the same shapes.
 
@@ -11,6 +11,7 @@ seized-desktop ──┬── desktop-ui ───────┐
                  ├── desktop-hotkeys ──┤
                  ├── desktop-annotate ─┤
                  ├── desktop-record ───┤
+                 ├── desktop-shell ────┤
                  └─────────────────────┘
 ```
 
@@ -28,16 +29,25 @@ seized-desktop ──┬── desktop-ui ───────┐
 | `crates/seized-desktop/src/send` | Finds phones, brings files to them, and the web server for phones without the app |
 | `crates/seized-desktop/src/meters.rs`, `awake.rs`, `bus.rs` | Read how busy the computer is, and keep the screen on |
 | `crates/seized-desktop/src/disk.rs`, `scan.rs` | List folders, and measure them |
+| `crates/seized-desktop/src/shell` | The shell: `watch.rs` keeps it running, `news.rs` brings what happens, `mod.rs` acts |
+| `crates/seized-desktop/src/sync.rs` | Keeps the user's files the same as those in a shared folder |
+| `crates/seized-desktop/src/lock.rs`, `session.rs` | Keep the screen locked, and start a session from the login screen |
 | `crates/seized-desktop/src/convert.rs` | Makes pictures smaller or another kind |
 | `crates/desktop-core` | Pixels, geometry, the tool registry, settings |
 | `crates/desktop-core/src/mine.rs` | The user's own tools: TOML files that name a command |
+| `crates/desktop-core/src/shell.rs`, `desk.rs` | How the desktop is arranged, and the windows, notices and networks on it |
 | `crates/desktop-core/src/search.rs`, `calc.rs` | What the menu finds: tools, programs and answers |
 | `crates/desktop-capture` | Reads the screen and freezes it; the only crate with Wayland capture code |
 | `crates/desktop-annotate` | Shapes, undo, redaction and the finished picture. No window, so it can be tested |
 | `crates/desktop-record` | Turns frames and sound into MP4 or GIF. No window and no Wayland |
 | `crates/desktop-history` | Follows the clipboard and keeps the clips. No window |
 | `crates/desktop-hotkeys` | Registers hotkeys with COSMIC; the only crate that knows its shortcuts file |
+| `crates/desktop-shell` | What the shell needs from the system: windows, workspaces, the tray, notifications, sound, network, power and the login. No window |
+| `crates/desktop-shell/src/cosmic` | COSMIC's settings: changes them, and puts back what the user had |
 | `crates/desktop-ui` | Everything that is drawn |
+| `crates/desktop-ui/src/shell` | The bar, its panels, notices and widgets: `state.rs` decides, `surface.rs` says which windows there are, `view` draws |
+| `crates/desktop-ui/src/desktop` | The page to arrange the desktop, in the same way; `preview.rs` draws the small desktop |
+| `crates/desktop-ui/src/lock` | The lock screen, in the same way |
 | `crates/desktop-ui/src/menu` | The menu: `state.rs` decides, `view.rs` draws the six sections |
 | `crates/desktop-ui/src/video` | The video editor: parts, crop, mute; `timeline.rs` draws the timeline and the crop |
 | `crates/desktop-ui/src/widgets/motion.rs` | How windows open: easing, the grid, the sweeping line, the curtain, the brackets |
@@ -66,4 +76,5 @@ seized-desktop ──┬── desktop-ui ───────┐
 - Nothing outside `desktop-capture` sees a Wayland capture type; callers get an upright RGBA `Frame`.
 - A tool is listed once, in `desktop-core/src/tools.rs`. The menu shows it from there, and a test checks that every
   finished tool's command really parses.
+- The shell changes a setting of COSMIC only through `desktop-shell/src/cosmic`, which keeps what the user had.
 - A new crate appears when a second tool needs the code, not before ([ADR 0003](adr/0003-crates.md)).
