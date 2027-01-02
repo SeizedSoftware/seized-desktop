@@ -2,7 +2,10 @@
 //! comes in.
 
 use std::{
-    sync::OnceLock,
+    sync::{
+        OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
     time::{Duration, Instant},
 };
 
@@ -96,6 +99,7 @@ impl<Message> canvas::Program<Message> for Field {
         bounds: Rectangle,
         _: mouse::Cursor,
     ) -> Vec<Geometry> {
+        crate::window::note_drawn();
         const GAP: f32 = 28.0;
         let dots = cache.draw(renderer, bounds.size(), |frame| {
             let color = faded(INK, 0.05);
@@ -288,9 +292,20 @@ impl Spring {
     }
 }
 
-/// Whether the user asked for less movement: `SEIZED_DESKTOP_REDUCED_MOTION=1`, or
-/// animations turned off in the desktop's interface settings.
+static ALLOWED: AtomicBool = AtomicBool::new(true);
+
+/// Whether things may move, by the user's own look.
+pub fn allow(movement: bool) {
+    ALLOWED.store(movement, Ordering::Relaxed);
+}
+
+/// Whether the user asked for less movement: in their look, with
+/// `SEIZED_DESKTOP_REDUCED_MOTION=1`, or by turning animations off in the
+/// desktop's interface settings.
 pub fn reduced() -> bool {
+    if !ALLOWED.load(Ordering::Relaxed) {
+        return true;
+    }
     static REDUCED: OnceLock<bool> = OnceLock::new();
     *REDUCED.get_or_init(|| {
         if let Ok(value) = std::env::var("SEIZED_DESKTOP_REDUCED_MOTION") {

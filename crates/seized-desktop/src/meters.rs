@@ -28,11 +28,32 @@ const DESKTOP: [&str; 12] = [
     "seized-desktop",
 ];
 
+/// How busy the processor is and how full the memory, which is quick to read.
+#[derive(Default)]
+pub struct Load {
+    /// All time and the idle part of it.
+    processor: (u64, u64),
+    /// All time since the last look.
+    passed: u64,
+}
+
+impl Load {
+    /// The first time it tells how busy it was since the computer started.
+    pub fn read(&mut self) -> (f32, Filled) {
+        let processor = read("/proc/stat", times).unwrap_or_default();
+        self.passed = processor.0.saturating_sub(self.processor.0).max(1);
+        let idle = processor.1.saturating_sub(self.processor.1) as f32;
+        self.processor = processor;
+        let busy = (1.0 - idle / self.passed as f32).clamp(0.0, 1.0);
+        let memory = read("/proc/meminfo", memory).unwrap_or_default();
+        (busy, memory)
+    }
+}
+
 #[derive(Default)]
 pub struct Meters {
     last: Option<Instant>,
-    /// All time and the idle part of it.
-    processor: (u64, u64),
+    load: Load,
     network: (u64, u64),
     /// By process: the time it used.
     processes: HashMap<i32, u64>,
@@ -75,11 +96,8 @@ impl Meter for Meters {
             (new.saturating_sub(old) as f64 / seconds) as u64
         };
 
-        let processor = read("/proc/stat", times).unwrap_or_default();
-        let all = processor.0.saturating_sub(self.processor.0).max(1) as f32;
-        let idle = processor.1.saturating_sub(self.processor.1) as f32;
-        let busy = seconds.map_or(0.0, |_| (1.0 - idle / all).clamp(0.0, 1.0));
-        self.processor = processor;
+        let (busy, memory) = self.load.read();
+        let all = self.load.passed as f32;
 
         let network = read("/proc/net/dev", traffic).unwrap_or_default();
         let received = per_second(network.0, self.network.0);
@@ -108,9 +126,9 @@ impl Meter for Meters {
         self.processes = found.iter().map(|one| (one.id, one.time)).collect();
 
         Reading {
-            processor: busy,
+            processor: seconds.map_or(0.0, |_| busy),
             heat: heat(),
-            memory: read("/proc/meminfo", memory).unwrap_or_default(),
+            memory,
             graphics: self.graphics.as_ref().and_then(Card::read),
             received,
             sent,

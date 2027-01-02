@@ -3,9 +3,7 @@
 
 use std::{
     fs,
-    os::unix::process::CommandExt,
     path::PathBuf,
-    process::{Command, Stdio},
     sync::mpsc,
     thread,
     time::{Duration, SystemTime, UNIX_EPOCH},
@@ -15,6 +13,7 @@ use crate::{
     bus,
     control::{self, Listener},
     error::Error,
+    helper,
     single::{Lock, runtime_folder},
 };
 
@@ -35,16 +34,7 @@ pub fn left() -> Option<Duration> {
 /// Replaces what was set before.
 pub fn start(time: Duration) -> Result<(), Error> {
     stop()?;
-    let program = std::env::current_exe().map_err(Error::OwnPath)?;
-    Command::new(program)
-        .args([HELPER_COMMAND, &time.as_secs().to_string()])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        // Ctrl+C in the terminal that started it is not for the helper.
-        .process_group(0)
-        .spawn()
-        .map_err(Error::Awake)?;
+    helper::start(&[HELPER_COMMAND, &time.as_secs().to_string()]).map_err(Error::Awake)?;
     // Until the desktop has agreed.
     for _ in 0..60 {
         thread::sleep(Duration::from_millis(50));
@@ -56,7 +46,7 @@ pub fn start(time: Duration) -> Result<(), Error> {
 }
 
 pub fn stop() -> Result<(), Error> {
-    if !control::send(HELPER) {
+    if !control::send(HELPER, "stop") {
         return Ok(());
     }
     for _ in 0..60 {
@@ -76,7 +66,7 @@ pub fn stay(seconds: u64) -> Result<(), Error> {
     let time = Duration::from_secs(seconds);
     let _screen = bus::keep_screen_on("Kept on by the user").map_err(Error::Awake)?;
     let (stop, stopped) = mpsc::channel();
-    let _listener = Listener::start(HELPER, move || {
+    let _listener = Listener::start(HELPER, move |_, _| {
         let _ = stop.send(());
     })?;
     let until = SystemTime::now() + time;

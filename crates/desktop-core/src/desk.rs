@@ -146,18 +146,25 @@ pub fn program<'a>(programs: &'a [Program], app: &str) -> Option<&'a Program> {
     if app.is_empty() {
         return None;
     }
-    let is_same = |one: &str, other: &str| one.eq_ignore_ascii_case(other);
-    let stem = |program: &'a Program| program.id.trim_end_matches(".desktop");
-    let by = |test: &dyn Fn(&&Program) -> bool| programs.iter().find(test);
-    by(&|one| is_same(stem(one), app))
-        .or_else(|| by(&|one| one.window.as_deref().is_some_and(|name| is_same(name, app))))
+    let find = |is_it: &dyn Fn(&Program) -> bool| programs.iter().find(|one| is_it(one));
+    find(&|one| stem(one).eq_ignore_ascii_case(app))
+        .or_else(|| {
+            find(&|one| {
+                let window = one.window.as_deref();
+                window.is_some_and(|name| name.eq_ignore_ascii_case(app))
+            })
+        })
         // `org.mozilla.firefox` is `firefox.desktop` on some systems, and the
         // other way around.
-        .or_else(|| {
-            let last = |name: &'a str| name.rsplit('.').next().unwrap_or(name).to_owned();
-            let wanted = app.rsplit('.').next().unwrap_or(app);
-            by(&|one| is_same(&last(stem(one)), wanted))
-        })
+        .or_else(|| find(&|one| last(stem(one)).eq_ignore_ascii_case(last(app))))
+}
+
+fn stem(program: &Program) -> &str {
+    program.id.trim_end_matches(".desktop")
+}
+
+fn last(name: &str) -> &str {
+    name.rsplit('.').next().unwrap_or(name)
 }
 
 /// The time as people read it, in their own time zone.
@@ -204,6 +211,8 @@ pub const DEFAULT_ACTION: &str = "default";
 pub enum Gone {
     Expired,
     Dismissed,
+    /// The program took it back itself.
+    TakenBack,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]

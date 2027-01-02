@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use desktop_capture::Capturer;
 use desktop_core::{ToolId, note::NoteKind, search::App};
 use desktop_ui::{
@@ -14,12 +16,32 @@ use super::{
 /// How the menu tells a tool of the user's from a program.
 pub const MINE: &str = "seized-desktop-tool:";
 use crate::{
-    apps,
+    apps::{self, Installed},
     cli::{CopyArgs, RecordArgs, RegionArgs, ScreenArgs},
+    control,
     error::Error,
     output::clipboard as clipboard_output,
+    shell::{SHELL, says},
     single::{Lock, OVERLAY},
 };
+
+/// Opens the menu of the shell, when that runs. The first start
+/// has its welcome in a window of its own.
+pub fn open_in_shell() -> bool {
+    !welcome::is_first_start() && control::ask(SHELL, says::MENU, Duration::from_millis(500))
+}
+
+/// The installed programs and the user's own tools, as the menu lists them.
+pub fn listed(installed: &[Installed]) -> Vec<App> {
+    let mut listed = apps::list(installed);
+    listed.extend(mine::load().iter().map(|tool| App {
+        id: format!("{MINE}{}", tool.slug()),
+        name: tool.name.clone(),
+        comment: tool.summary.clone(),
+        keywords: tool.keywords.clone(),
+    }));
+    listed
+}
 
 /// Opens the toolbox, then starts or copies what the user picked. A window
 /// that the menu opened can go back to it, with the same tool selected.
@@ -58,19 +80,12 @@ fn again<L>(
 fn once(overlay: Option<Lock>, start_at: Option<ToolId>) -> Result<Option<ToolId>, Error> {
     let monitors = Capturer::connect()?.monitors();
     let installed = apps::installed();
-    let mine = mine::load();
-    let mut listed = apps::list(&installed);
-    listed.extend(mine.iter().map(|tool| App {
-        id: format!("{MINE}{}", tool.slug()),
-        name: tool.name.clone(),
-        comment: tool.summary.clone(),
-        keywords: tool.keywords.clone(),
-    }));
-    let picked = menu::open(monitors, hotkey::store(), listed, start_at)?;
+    let picked = menu::open(monitors, hotkey::store(), listed(&installed), start_at)?;
     let tool = match picked {
         Some(Picked::Tool(tool)) => tool,
         Some(Picked::App(id)) => {
             if let Some(slug) = id.strip_prefix(MINE) {
+                let mine = mine::load();
                 let tool = mine.iter().find(|tool| tool.slug() == slug);
                 tool.map_or(Ok(()), |tool| mine::start(tool, overlay))?;
                 return Ok(None);

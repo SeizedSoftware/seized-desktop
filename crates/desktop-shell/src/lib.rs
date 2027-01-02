@@ -2,6 +2,7 @@
 //! types of `desktop_core::desk`; nothing here draws.
 
 mod bus;
+pub mod cosmic;
 pub mod desk;
 pub mod network;
 pub mod notices;

@@ -41,6 +41,21 @@ impl<T> Inbox<T> {
     }
 }
 
+static SHOWN: Mutex<Option<Box<dyn FnOnce() + Send>>> = Mutex::new(None);
+
+/// Runs `told` once, when the first window of this program is drawn.
+pub fn when_shown(told: impl FnOnce() + Send + 'static) {
+    *SHOWN.lock().unwrap_or_else(PoisonError::into_inner) = Some(Box::new(told));
+}
+
+/// The background of a window calls this each time it is drawn.
+pub(crate) fn note_drawn() {
+    let told = SHOWN.lock().unwrap_or_else(PoisonError::into_inner).take();
+    if let Some(told) = told {
+        told();
+    }
+}
+
 pub fn handle(frame: &Frame) -> image::Handle {
     let size = frame.size();
     image::Handle::from_rgba(size.width, size.height, frame.pixels().to_vec())

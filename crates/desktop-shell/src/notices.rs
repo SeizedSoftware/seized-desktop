@@ -63,6 +63,7 @@ impl Notices {
         let reason: u32 = match why {
             Gone::Expired => 1,
             Gone::Dismissed => 2,
+            Gone::TakenBack => 3,
         };
         self.emit("NotificationClosed", &(id, reason));
     }

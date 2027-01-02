@@ -3,21 +3,17 @@
 mod state;
 mod view;
 
-use std::{
-    cell::RefCell,
-    sync::{Arc, Mutex, PoisonError},
-};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use desktop_core::{Target, ToolId, desktop::Monitor, hotkey::HotkeyStore, search::App};
-use iced::{Element, Subscription, Task, event, keyboard, time, widget::operation};
-use iced_layershell::{
-    application,
-    reexport::{Anchor, KeyboardInteractivity, Layer},
-    settings::{LayerShellSettings, Settings},
-    to_layer_message,
+use iced::{
+    Element, Subscription, Task, event, time,
+    widget::{operation, space},
 };
+use iced_layershell::{application, to_layer_message};
 
-use self::state::{Effect, FRAME, Input, Menu};
+use self::state::{Effect, FRAME, Menu};
+pub(crate) use self::{state::Input, view::PROMPT};
 use crate::theme;
 
 #[derive(Debug, thiserror::Error)]
@@ -34,14 +30,77 @@ pub enum Picked {
     Answer(String),
 }
 
+/// What the window around the menu has to do.
+pub(crate) enum Outcome {
+    Nothing,
+    /// Give the search field focus, at [`PROMPT`].
+    Focus,
+    Close,
+    Pick(Picked),
+}
+
+/// An open menu, in a window of its own or in the shell. Hotkeys the user
+/// changes are stored right away.
+pub(crate) struct Session {
+    menu: Menu,
+    hotkeys: Box<dyn HotkeyStore>,
+}
+
+impl Session {
+    pub fn new(
+        monitors: Vec<Monitor>,
+        hotkeys: Box<dyn HotkeyStore>,
+        apps: Vec<App>,
+        start_at: Option<ToolId>,
+    ) -> Self {
+        let assigned = Target::all().filter_map(|target| Some((target, hotkeys.get(target)?)));
+        let mut menu = Menu::new(monitors, assigned.collect(), apps);
+        if let Some(tool) = start_at {
+            menu.start_at(tool);
+        }
+        Self { menu, hotkeys }
+    }
+
+    pub fn update(&mut self, input: Input) -> Outcome {
+        if let Input::Tick(now) = &input {
+            frame_gaps::note(*now);
+        }
+        let mut effect = self.menu.update(input);
+        loop {
+            effect = match effect {
+                Effect::None => return Outcome::Nothing,
+                Effect::Focus => return Outcome::Focus,
+                Effect::Close => return Outcome::Close,
+                Effect::Pick(picked) => return Outcome::Pick(picked),
+                Effect::Assign(target, hotkey) => {
+                    let result = self.hotkeys.set(target, &hotkey);
+                    let stored = Input::Stored(target, result.map(|()| Some(hotkey)));
+                    self.menu.update(stored)
+                }
+                Effect::Clear(target) => {
+                    let result = self.hotkeys.clear(target);
+                    self.menu.update(Input::Stored(target, result.map(|()| None)))
+                }
+            };
+        }
+    }
+
+    pub fn view(&self) -> Element<'_, Input> {
+        view::view(&self.menu)
+    }
+
+    pub fn is_moving(&self) -> bool {
+        self.menu.is_moving()
+    }
+}
+
 #[to_layer_message]
 #[derive(Debug, Clone)]
 enum Message {
     Input(Input),
 }
 
-/// Shows the toolbox on the active monitor and waits. Hotkeys the user changes
-/// go to `hotkeys` right away.
+/// Shows the toolbox on the active monitor and waits.
 ///
 /// Returns what the user picked, or `None` when they closed it. The
 /// overlay is gone by then, so a capture does not show it.
@@ -51,101 +110,60 @@ pub fn open(
     apps: Vec<App>,
     start_at: Option<ToolId>,
 ) -> Result<Option<Picked>, MenuError> {
-    let assigned: Vec<_> = Target::all()
-        .filter_map(|target| Some((target, hotkeys.get(target)?)))
-        .collect();
     let choice = Arc::new(Mutex::new(None));
     let chosen = Arc::clone(&choice);
-    let hotkeys = RefCell::new(hotkeys);
-
+    let session = Session::new(monitors, hotkeys, apps, start_at);
+    // The window code calls this once, but cannot promise it.
+    let session = Mutex::new(Some(session));
     application(
         move || {
-            (
-                {
-                    let mut menu = Menu::new(monitors.clone(), assigned.clone(), apps.clone());
-                    if let Some(tool) = start_at {
-                        menu.start_at(tool);
-                    }
-                    menu
-                },
-                operation::focus(view::PROMPT),
-            )
+            let session = session.lock().unwrap_or_else(PoisonError::into_inner).take();
+            (session, operation::focus(PROMPT))
         },
         || String::from("seized-desktop"),
-        move |menu: &mut Menu, message| {
-            let Message::Input(input) = message else {
+        move |session: &mut Option<Session>, message| {
+            let (Some(session), Message::Input(input)) = (session, message) else {
                 return Task::none();
             };
-            if let Input::Tick(now) = &input {
-                frame_gaps::note(*now);
-            }
-            let mut effect = menu.update(input);
-            loop {
-                effect = match effect {
-                    Effect::None => return Task::none(),
-                    Effect::Focus => return operation::focus(view::PROMPT),
-                    Effect::Close => return iced::exit(),
-                    Effect::Pick(picked) => {
-                        *chosen.lock().unwrap_or_else(PoisonError::into_inner) = Some(picked);
-                        return iced::exit();
-                    }
-                    Effect::Assign(target, hotkey) => {
-                        let result = hotkeys.borrow_mut().set(target, &hotkey);
-                        menu.update(Input::Stored(target, result.map(|()| Some(hotkey))))
-                    }
-                    Effect::Clear(target) => {
-                        let result = hotkeys.borrow_mut().clear(target);
-                        menu.update(Input::Stored(target, result.map(|()| None)))
-                    }
-                };
+            match session.update(input) {
+                Outcome::Nothing => Task::none(),
+                Outcome::Focus => operation::focus(PROMPT),
+                Outcome::Close => iced::exit(),
+                Outcome::Pick(picked) => {
+                    *chosen.lock().unwrap_or_else(PoisonError::into_inner) = Some(picked);
+                    iced::exit()
+                }
             }
         },
         draw,
     )
     .theme(theme::theme())
-    .style(|_, _| iced::theme::Style {
-        background_color: iced::Color::TRANSPARENT,
-        text_color: theme::INK,
-    })
-    .subscription(|menu: &Menu| {
-        let keys = event::listen_with(|event, _, _| match event {
-            iced::Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. }) => {
-                Some(Input::Key(key, modifiers))
-            }
-            _ => None,
+    .style(|_, _| crate::window::style())
+    .subscription(|session: &Option<Session>| {
+        let keys = event::listen_with(|event, _, _| {
+            let (key, modifiers) = crate::window::key(event)?;
+            Some(Input::Key(key, modifiers))
         });
         // Only tick while something moves: an open menu at rest draws nothing.
-        let frames = if menu.is_moving() {
+        let frames = if session.as_ref().is_some_and(Session::is_moving) {
             time::every(FRAME).map(Input::Tick)
         } else {
             Subscription::none()
         };
         Subscription::batch([keys, frames]).map(Message::Input)
     })
-    .settings(Settings {
-        id: Some("software.seized.desktop".to_owned()),
-        fonts: theme::fonts(),
-        default_font: theme::FONT,
-        default_text_size: theme::size::BODY.into(),
-        antialiasing: true,
-        layer_settings: LayerShellSettings {
-            anchor: Anchor::all(),
-            layer: Layer::Overlay,
-            // Cover panels and docks instead of making room for them.
-            exclusive_zone: -1,
-            keyboard_interactivity: KeyboardInteractivity::Exclusive,
-            ..LayerShellSettings::default()
-        },
-        ..Settings::default()
-    })
+    .settings(crate::window::settings())
     .run()?;
 
     let choice = choice.lock().unwrap_or_else(PoisonError::into_inner).take();
     Ok(choice)
 }
 
-fn draw(menu: &Menu) -> Element<'_, Message> {
-    view::view(menu).map(Message::Input)
+fn draw(session: &Option<Session>) -> Element<'_, Message> {
+    match session {
+        Some(session) => session.view().map(Message::Input),
+        None => space().into(),
+    }
 }
 
 /// With `SEIZED_DESKTOP_FRAMES` set, prints how long each frame took to come, so a

@@ -7,9 +7,9 @@ mod convert;
 mod delivery;
 mod edit;
 mod emoji;
-mod hotkey;
+pub mod hotkey;
 mod laser;
-mod menu;
+pub mod menu;
 mod mine;
 mod monitor;
 mod monitors;
@@ -20,6 +20,7 @@ mod ruler;
 mod scroll;
 mod send;
 mod settings;
+mod shell;
 mod shot;
 mod space;
 mod text;
@@ -38,6 +39,21 @@ use crate::{
 
 pub fn run(cli: Cli) -> Result<(), Error> {
     let command = cli.command.unwrap_or(Command::Menu);
+    // The menu of the shell started it, and gets to hear how it goes.
+    if let Some(slug) = cli.from_menu.as_deref().and_then(crate::shell::slug) {
+        crate::shell::belong_to_menu(slug);
+        let result = start(command);
+        crate::shell::left_tool(slug);
+        return result;
+    }
+    // The shell has a menu of its own, which is there sooner.
+    if matches!(command, Command::Menu) && menu::open_in_shell() {
+        return Ok(());
+    }
+    start(command)
+}
+
+fn start(command: Command) -> Result<(), Error> {
     let opens_overlay = matches!(
         &command,
         Command::Menu
@@ -72,6 +88,10 @@ pub fn run(cli: Cli) -> Result<(), Error> {
     }
     match command {
         Command::Menu => menu::run(overlay),
+        Command::Shell { switch } => shell::run(switch),
+        Command::WatchShell => crate::shell::watch::run(),
+        Command::ServeShell => crate::shell::watch::serve_watched(),
+        Command::Say { words } => crate::shell::say(&words),
         Command::Record(args) => record::run(args, overlay),
         Command::Shot { target } => match target {
             ShotTarget::Screen(args) => shot::screen(args),

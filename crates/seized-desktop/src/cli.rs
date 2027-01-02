@@ -11,12 +11,27 @@ use desktop_core::{Hotkey, Target, ToolId};
 pub struct Cli {
     #[command(subcommand)]
     pub command: Option<Command>,
+    /// The tool that the menu of the shell started, to go back to it
+    #[arg(long, global = true, hide = true, value_name = "TOOL")]
+    pub from_menu: Option<String>,
 }
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Open the toolbox (the default)
     Menu,
+    /// Replace COSMIC's panel and dock for now. `on` also does so at each login
+    Shell {
+        #[arg(value_enum)]
+        switch: Option<ShellSwitch>,
+    },
+    #[command(name = crate::shell::watch::WATCH_COMMAND, hide = true)]
+    WatchShell,
+    #[command(name = crate::shell::watch::SERVE_COMMAND, hide = true)]
+    ServeShell,
+    /// Show a short message
+    #[command(hide = true)]
+    Say { words: String },
     /// Take a screenshot
     Shot {
         #[command(subcommand)]
@@ -267,6 +282,14 @@ pub struct RecordArgs {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum LaserSwitch {
     On,
+    Off,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum ShellSwitch {
+    /// Now and at each login
+    On,
+    /// Stop it, and put COSMIC's panel and dock back
     Off,
 }
 

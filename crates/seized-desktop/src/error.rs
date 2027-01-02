@@ -136,6 +136,14 @@ pub enum Error {
     Clipboard(#[from] wl_clipboard_rs::copy::Error),
     #[error("the settings turn off both saving and copying, so the screenshot would be lost")]
     NowhereToGo,
+    #[error(transparent)]
+    ShellWindow(#[from] desktop_ui::shell::ShellError),
+    #[error(transparent)]
+    Desk(#[from] desktop_shell::ShellError),
+    #[error("could not keep the shell running")]
+    Shell(#[source] io::Error),
+    #[error("could not change a setting of COSMIC")]
+    Cosmic(#[source] io::Error),
     /// A message that says it all.
     #[error("{0}")]
     Said(String),

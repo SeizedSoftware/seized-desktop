@@ -34,6 +34,28 @@ pub enum ToolId {
     Settings,
 }
 
+impl ToolId {
+    /// Whether it opens a window over the whole screen. The others work with
+    /// what is on the screen, so nothing of ours may be in the way.
+    pub fn covers_the_screen(self) -> bool {
+        matches!(
+            self,
+            Self::Catalogue
+                | Self::ClipboardHistory
+                | Self::ConvertPictures
+                | Self::DiskSpace
+                | Self::EditVideo
+                | Self::Emoji
+                | Self::QuickNotes
+                | Self::SendFiles
+                | Self::Settings
+                | Self::Snippets
+                | Self::SystemMonitor
+                | Self::Timer
+        )
+    }
+}
+
 /// The part of the toolbox a tool belongs to, by what it does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
