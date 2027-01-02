@@ -5,7 +5,9 @@ mod view;
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use desktop_core::{Target, ToolId, desktop::Monitor, hotkey::HotkeyStore, search::App};
+use desktop_core::{
+    ShellConfig, Target, ToolId, desktop::Monitor, hotkey::HotkeyStore, search::App,
+};
 use iced::{
     Element, Subscription, Task, event, time,
     widget::{operation, space},
@@ -37,6 +39,8 @@ pub(crate) enum Outcome {
     Focus,
     Close,
     Pick(Picked),
+    /// The user arranged the home in another way.
+    Save(Box<ShellConfig>),
 }
 
 /// An open menu, in a window of its own or in the shell. Hotkeys the user
@@ -48,13 +52,14 @@ pub(crate) struct Session {
 
 impl Session {
     pub fn new(
+        config: ShellConfig,
         monitors: Vec<Monitor>,
         hotkeys: Box<dyn HotkeyStore>,
         apps: Vec<App>,
         start_at: Option<ToolId>,
     ) -> Self {
         let assigned = Target::all().filter_map(|target| Some((target, hotkeys.get(target)?)));
-        let mut menu = Menu::new(monitors, assigned.collect(), apps);
+        let mut menu = Menu::new(config, monitors, assigned.collect(), apps);
         if let Some(tool) = start_at {
             menu.start_at(tool);
         }
@@ -71,6 +76,7 @@ impl Session {
                 Effect::None => return Outcome::Nothing,
                 Effect::Focus => return Outcome::Focus,
                 Effect::Close => return Outcome::Close,
+                Effect::Save(config) => return Outcome::Save(config),
                 Effect::Pick(picked) => return Outcome::Pick(picked),
                 Effect::Assign(target, hotkey) => {
                     let result = self.hotkeys.set(target, &hotkey);
@@ -79,7 +85,8 @@ impl Session {
                 }
                 Effect::Clear(target) => {
                     let result = self.hotkeys.clear(target);
-                    self.menu.update(Input::Stored(target, result.map(|()| None)))
+                    self.menu
+                        .update(Input::Stored(target, result.map(|()| None)))
                 }
             };
         }
@@ -100,11 +107,14 @@ enum Message {
     Input(Input),
 }
 
-/// Shows the toolbox on the active monitor and waits.
+/// Shows the toolbox on the active monitor and waits. `save` keeps how the
+/// user arranged it.
 ///
 /// Returns what the user picked, or `None` when they closed it. The
 /// overlay is gone by then, so a capture does not show it.
 pub fn open(
+    config: ShellConfig,
+    save: impl Fn(&ShellConfig) + 'static,
     monitors: Vec<Monitor>,
     hotkeys: Box<dyn HotkeyStore>,
     apps: Vec<App>,
@@ -112,12 +122,15 @@ pub fn open(
 ) -> Result<Option<Picked>, MenuError> {
     let choice = Arc::new(Mutex::new(None));
     let chosen = Arc::clone(&choice);
-    let session = Session::new(monitors, hotkeys, apps, start_at);
+    let session = Session::new(config, monitors, hotkeys, apps, start_at);
     // The window code calls this once, but cannot promise it.
     let session = Mutex::new(Some(session));
     application(
         move || {
-            let session = session.lock().unwrap_or_else(PoisonError::into_inner).take();
+            let session = session
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .take();
             (session, operation::focus(PROMPT))
         },
         || String::from("seized-desktop"),
@@ -129,6 +142,11 @@ pub fn open(
                 Outcome::Nothing => Task::none(),
                 Outcome::Focus => operation::focus(PROMPT),
                 Outcome::Close => iced::exit(),
+                Outcome::Save(config) => {
+                    crate::shell::wear(&config.look);
+                    save(&config);
+                    Task::none()
+                }
                 Outcome::Pick(picked) => {
                     *chosen.lock().unwrap_or_else(PoisonError::into_inner) = Some(picked);
                     iced::exit()

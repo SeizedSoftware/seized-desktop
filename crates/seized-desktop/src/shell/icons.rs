@@ -109,7 +109,9 @@ fn family(folders: &[PathBuf], theme: &str) -> Vec<String> {
             .map(|folder| folder.join(&theme).join("index.theme"));
         let index = files.find_map(|file| fs::read_to_string(file).ok());
         let index = index.unwrap_or_default();
-        let behind = index.lines().find_map(|line| line.strip_prefix("Inherits="));
+        let behind = index
+            .lines()
+            .find_map(|line| line.strip_prefix("Inherits="));
         for name in behind.unwrap_or_default().split(',').map(str::trim) {
             if !name.is_empty() && !family.iter().any(|one| one == name) {
                 family.push(name.to_owned());
@@ -184,7 +186,11 @@ fn load(path: &Path) -> Option<Icon> {
     let extension = path.extension().and_then(|one| one.to_str());
     if extension == Some("svg") {
         let is_symbolic = path.to_string_lossy().contains("-symbolic");
-        let drawing = if is_symbolic { light(&content) } else { content };
+        let drawing = if is_symbolic {
+            light(&content)
+        } else {
+            content
+        };
         return Some(Icon::Drawing(drawing));
     }
     let picture = image::load_from_memory(&content).ok()?;
@@ -211,13 +217,20 @@ fn light(drawing: &[u8]) -> Vec<u8> {
         words = words.replace(dark, "#ededed");
     }
     // What has no color of its own is black.
-    words.replacen("<svg", "<svg fill=\"#ededed\"", usize::from(!has_fill(&words)))
+    words
+        .replacen(
+            "<svg",
+            "<svg fill=\"#ededed\"",
+            usize::from(!has_fill(&words)),
+        )
         .into_bytes()
 }
 
 fn has_fill(words: &str) -> bool {
     let start = words.find("<svg").unwrap_or(0);
-    let end = words[start..].find('>').map_or(words.len(), |end| start + end);
+    let end = words[start..]
+        .find('>')
+        .map_or(words.len(), |end| start + end);
     words[start..end].contains(" fill=")
 }
 

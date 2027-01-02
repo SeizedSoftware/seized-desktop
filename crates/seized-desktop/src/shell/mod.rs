@@ -14,6 +14,7 @@ use std::{
         mpsc::{self, Receiver, Sender},
     },
     thread,
+    time::Duration,
 };
 
 use desktop_capture::Capturer;
@@ -339,7 +340,9 @@ pub fn belong_to_menu(slug: &'static str) {
     });
     desktop_ui::back::offer(true);
     desktop_ui::back::when_asked(move || {
-        control::send(SHELL, &format!("{} {slug}", says::BEHIND));
+        // This window stays until the menu is there, so nothing flashes.
+        let words = format!("{} {slug}", says::BEHIND);
+        control::ask(SHELL, &words, Duration::from_millis(400));
     });
 }
 

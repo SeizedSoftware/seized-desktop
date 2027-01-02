@@ -1,9 +1,12 @@
 //! Draws the menu: every tool in its section, or the search results, with the
 //! selected one large at the right.
 
+mod arrange;
+
 use desktop_core::{
     Module, Target, Tool,
     search::{App, Entry},
+    shell::{Density, Home},
 };
 use iced::{
     Alignment::Center,
@@ -16,7 +19,7 @@ use iced::{
     },
 };
 
-use super::state::{Input, Menu};
+use super::state::{Grabbed, Input, Menu, PINNED};
 use crate::{
     theme::{BOLD, INK, MUTED, PENDING, faded, signal, size, styles},
     widgets::{
@@ -29,9 +32,7 @@ use crate::{
 /// The search field's id, to give it focus.
 pub const PROMPT: &str = "prompt";
 
-/// Between one section coming in and the next.
-/// What a section takes besides its tools: its title, line and margins.
-const SECTION_TOP: f32 = 114.0;
+const COLUMNS: usize = 3;
 const GAP: f32 = 18.0;
 /// Below this height a tool shows only its name.
 const ROOMY: f32 = 48.0;
@@ -43,6 +44,19 @@ const RESULT_HEIGHT: f32 = 56.0;
 
 pub fn view(menu: &Menu) -> Element<'_, Input> {
     let opened = menu.since_opened();
+    if menu.is_arranging {
+        let panel = column![
+            top(menu),
+            rule(),
+            arrange::bar(menu),
+            sections(menu),
+            rule(),
+            arrange::footer(),
+        ];
+        // What is dragged is let go wherever the pointer is.
+        let panel = mouse_area(panel).on_release(Input::Drop);
+        return framed_open(panel, opened, Input::Close);
+    }
     let body: Element<_> = if menu.is_browsing() {
         sections(menu)
     } else {
@@ -72,6 +86,11 @@ fn top(menu: &Menu) -> Element<'_, Input> {
     .width(Fixed(170.0));
     let field: Element<_> = match &menu.recording {
         Some(recording) => recorder(recording),
+        None if menu.is_arranging => text("Arrange your home")
+            .size(size::PROMPT)
+            .height(RECORDER_HEIGHT)
+            .align_y(Center)
+            .into(),
         None => row![
             text(">").font(BOLD).size(size::PROMPT).color(signal()),
             text_input("Search tools and programs, or type a sum", &menu.query)
@@ -87,13 +106,15 @@ fn top(menu: &Menu) -> Element<'_, Input> {
         .height(RECORDER_HEIGHT)
         .into(),
     };
-    let count = desktop_core::tools::ALL.len();
+    let arrange =
+        button(text(if menu.is_arranging { "Done" } else { "Arrange" }).size(size::SMALL))
+            .on_press(Input::Arrange)
+            .padding([8, 14])
+            .style(styles::tool(menu.is_arranging));
     row![
         brand,
         container(field).width(Fill),
-        text(format!("{count} tools"))
-            .size(size::SMALL)
-            .color(MUTED),
+        arrange,
         text("Open with").size(size::SMALL).color(MUTED),
         hotkey_button(menu, Target::Menu),
     ]
@@ -103,19 +124,46 @@ fn top(menu: &Menu) -> Element<'_, Input> {
     .into()
 }
 
-/// Every tool, in three columns of sections.
+/// The pinned tools, and every section in three columns.
 fn sections(menu: &Menu) -> Element<'_, Input> {
-    let most = Module::ALL
+    let sections: Vec<usize> = (1..menu.groups.len())
+        .filter(|index| !menu.groups[*index].tools.is_empty())
+        .collect();
+    let most = sections
         .iter()
-        .map(|module| module.tools().count())
+        .map(|index| menu.groups[*index].tools.len())
         .max()
         .unwrap_or(1) as f32;
+    let has_pins = menu.is_arranging || !menu.groups[PINNED].tools.is_empty();
+    let is_compact = menu.config.look.density == Density::Compact;
     let content = responsive(move |space| {
+        let pin = if space.height >= 650.0 { 84.0 } else { 60.0 };
+        let pins = if has_pins { pin + GAP } else { 0.0 };
+        let lines = sections.len().div_ceil(COLUMNS).max(1) as f32;
         // The tools grow with the room, so a large screen is not half empty.
-        let card = (space.height - GAP) / 2.0;
-        let tile = ((card - SECTION_TOP - 2.0 * (most - 1.0)) / most).clamp(36.0, 96.0);
-        let width = (space.width - 2.0 * GAP) / 3.0;
-        grid(menu, tile, width)
+        let card = (space.height - pins - GAP * (lines - 1.0)) / lines;
+        // On a small screen the line under the title goes first.
+        let has_about = !is_compact && card >= 300.0;
+        let top = if has_about { 114.0 } else { 61.0 };
+        let largest = if is_compact { 44.0 } else { 96.0 };
+        let shape = Shape {
+            // What is left under the title.
+            tile: ((card - top - ROW_GAP * (most - 1.0)) / most).clamp(21.0, largest),
+            width: (space.width - 2.0 * GAP) / COLUMNS as f32,
+            has_about,
+        };
+        let pins = has_pins.then(|| {
+            // All places show while arranging. A few pins are wider, so their
+            // names fit, but one alone does not take the whole width.
+            let count = match menu.groups[PINNED].tools.len() {
+                _ if menu.is_arranging => Home::PINS,
+                count => count.max(2),
+            } as f32;
+            pins_row(menu, pin, (space.width - (count - 1.0) * GAP) / count)
+        });
+        column![pins, grid(menu, &sections, shape)]
+            .spacing(GAP)
+            .into()
     });
     container(content)
         .padding(24)
@@ -124,33 +172,156 @@ fn sections(menu: &Menu) -> Element<'_, Input> {
         .into()
 }
 
-fn grid(menu: &Menu, tile: f32, width: f32) -> Element<'_, Input> {
-    let mut lines = column![].spacing(18);
-    for (line, modules) in Module::ALL.chunks(3).enumerate() {
-        let mut cards = row![].spacing(18).height(Fill);
-        for (column, module) in modules.iter().enumerate() {
-            let number = line * 3 + column;
-            let card = container(section(menu, *module, number + 1, tile, width))
-                .width(Fill)
-                .height(Fill);
-            cards = cards.push(card);
-        }
-        lines = lines.push(cards);
-    }
-    lines.into()
+/// How large the sections are on this screen.
+#[derive(Clone, Copy)]
+struct Shape {
+    /// The height of a tool.
+    tile: f32,
+    /// Of a section.
+    width: f32,
+    /// Whether a section says what it is for.
+    has_about: bool,
 }
 
-fn section(
-    menu: &Menu,
-    module: Module,
-    number: usize,
+fn grid<'a>(menu: &'a Menu, sections: &[usize], shape: Shape) -> Element<'a, Input> {
+    let lines = sections.chunks(COLUMNS).map(|line| {
+        let cards = (0..COLUMNS).map(|column| match line.get(column) {
+            Some(index) => section(menu, *index, shape),
+            None => space().width(Fill).into(),
+        });
+        row(cards).spacing(GAP).height(Fill).into()
+    });
+    column(lines).spacing(GAP).into()
+}
+
+/// The pinned tools, large and beside each other.
+fn pins_row(menu: &Menu, height: f32, width: f32) -> Element<'_, Input> {
+    let pins = menu.groups[PINNED].tools.iter().enumerate();
+    let pins = pins.map(|(row, tool)| pin(menu, tool, row, height, width));
+    let free = Home::PINS - menu.groups[PINNED].tools.len();
+    let places = (0..if menu.is_arranging { free } else { 0 }).map(|_| {
+        let is_target = menu.over_pins && matches!(menu.grabbed, Some(Grabbed::Tool(_)));
+        let color = if is_target { signal() } else { MUTED };
+        container(text("Drop a tool here").size(size::SMALL).color(color))
+            .center(Fill)
+            .width(Fixed(width))
+            .style(move |_: &iced::Theme| {
+                container::background(faded(color, if is_target { 0.12 } else { 0.0 })).border(
+                    iced::Border {
+                        color: faded(color, 0.4),
+                        width: 1.0,
+                        radius: 0.0.into(),
+                    },
+                )
+            })
+            .into()
+    });
+    let line = row(pins.chain(places)).spacing(GAP).height(height);
+    let line = container(line).width(Fill);
+    if !menu.is_arranging {
+        return line.into();
+    }
+    mouse_area(line)
+        .on_enter(Input::OverPins(true))
+        .on_exit(Input::OverPins(false))
+        .into()
+}
+
+fn pin<'a>(
+    menu: &'a Menu,
+    tool: &'static Tool,
+    place: usize,
     height: f32,
     width: f32,
-) -> Element<'_, Input> {
-    let index = number - 1;
+) -> Element<'a, Input> {
+    let lit = menu.motion.lit(PINNED, place);
+    let grabbed = Grabbed::Pin(tool);
+    let is_grabbed = menu.grabbed == Some(grabbed);
+    let hotkey = menu.hotkey(Target::Tool(tool.id));
+    let words = column![
+        text(tool.module.label())
+            .size(size::SMALL)
+            .color(MUTED)
+            .wrapping(Wrapping::None),
+        text(tool.name)
+            .size(21)
+            .color(mix(faded(INK, 0.86), INK, lit))
+            .wrapping(Wrapping::None),
+    ]
+    .spacing(2);
+    let end: Element<_> = if menu.is_arranging {
+        arrange::chip("unpin", false, Input::Pin(tool))
+    } else {
+        hotkey_chip(hotkey)
+    };
+    let bar = container(space())
+        .width(3)
+        .height(Fill)
+        .style(move |_: &iced::Theme| container::background(faded(signal(), lit)));
+    let content = row![bar, container(words).clip(true).width(Fill), end]
+        .spacing(16)
+        .align_y(Center)
+        .height(Fill)
+        .padding(Padding::ZERO.right(16));
+    let content =
+        container(content)
+            .width(Fixed(width))
+            .height(Fill)
+            .style(move |theme: &iced::Theme| {
+                if is_grabbed {
+                    arrange::held(theme)
+                } else {
+                    styles::card_lit(lit)(theme)
+                }
+            });
+    if menu.is_arranging {
+        return arrange::handle(menu, content, grabbed);
+    }
+    pick_by_pointer(menu, content.into(), place, height)
+}
+
+/// Selects its entry when the pointer comes, and starts it on a click.
+fn pick_by_pointer<'a>(
+    menu: &Menu,
+    content: Element<'a, Input>,
+    place: usize,
+    height: f32,
+) -> Element<'a, Input> {
+    let message = if menu.selected() == place {
+        Input::StartSelected
+    } else {
+        Input::Select(place)
+    };
+    mouse_area(
+        button(content)
+            .on_press(message)
+            .padding(0)
+            .height(height)
+            .style(styles::pressable),
+    )
+    .on_enter(Input::Select(place))
+    .interaction(mouse::Interaction::Pointer)
+    .into()
+}
+
+fn hotkey_chip<'a>(hotkey: Option<&desktop_core::Hotkey>) -> Element<'a, Input> {
+    match hotkey {
+        Some(hotkey) => container(text(hotkey.to_string()).size(size::SMALL).color(INK))
+            .padding([3, 8])
+            .style(styles::chip)
+            .into(),
+        None => space().into(),
+    }
+}
+
+fn section(menu: &Menu, index: usize, shape: Shape) -> Element<'_, Input> {
+    let group = &menu.groups[index];
+    let Some(module) = group.module else {
+        return space().into();
+    };
     let presence = menu.motion.presence[index].value.clamp(0.0, 1.0);
     let title = row![
-        text(format!("{number:02}"))
+        text(format!("{index:02}"))
             .font(BOLD)
             .size(size::SMALL)
             .color(mix(faded(MUTED, 0.7), signal(), presence)),
@@ -159,12 +330,17 @@ fn section(
             .size(size::BODY)
             .color(mix(MUTED, INK, presence)),
         space::horizontal(),
-        text(module.tools().count().to_string())
+        text(group.tools.len().to_string())
             .size(size::SMALL)
             .color(MUTED),
     ]
     .spacing(12)
     .align_y(Center);
+    let title: Element<_> = if menu.is_arranging {
+        arrange::handle(menu, container(title), Grabbed::Section(module))
+    } else {
+        title.into()
+    };
     // Red only where you are: the accent grows and lights up under the
     // section that holds the highlight, and stays a quiet grey elsewhere.
     let accent_color = mix(faded(INK, 0.16), signal(), presence);
@@ -176,36 +352,49 @@ fn section(
         rule(),
     ]
     .align_y(Center);
-    let mut tools = column![].spacing(ROW_GAP);
-    let mut shown = 0;
-    for (row, tool) in module.tools().enumerate() {
-        if let Some(place) = menu.place(tool.id) {
-            let lit = menu.motion.lit(index, row);
-            tools = tools.push(tile(menu, tool, place, height, width, lit));
-            shown += 1;
+    let start = menu.start(index);
+    let tools = column(group.tools.iter().enumerate().map(|(row, tool)| {
+        let lit = menu.motion.lit(index, row);
+        if menu.is_arranging {
+            arrange::tile(menu, tool, shape.tile, lit)
+        } else {
+            tile(menu, tool, start + row, shape, lit)
         }
-    }
-    let highlight = glider(menu.motion.glide[index].value, presence, height, shown);
-    container(
-        column![
-            title,
-            container(
-                text(module.about())
-                    .size(size::SMALL)
-                    .color(MUTED)
-                    .wrapping(Wrapping::None)
-            )
-            .clip(true),
-            accent,
-            stack![highlight, tools],
-        ]
-        .spacing(12),
-    )
-    .padding([20.0, CARD_PADDING])
-    .width(Fill)
-    .height(Fill)
-    .style(styles::card_lit(presence))
-    .into()
+    }))
+    .spacing(ROW_GAP);
+    let highlight = glider(
+        menu.motion.glide[index].value,
+        presence,
+        shape.tile,
+        group.tools.len(),
+    );
+    let about = shape.has_about.then(|| {
+        container(
+            text(module.about())
+                .size(size::SMALL)
+                .color(MUTED)
+                .wrapping(Wrapping::None),
+        )
+        .clip(true)
+    });
+    let is_grabbed = menu.grabbed == Some(Grabbed::Section(module));
+    let (spacing, above) = if shape.has_about {
+        (12, 20.0)
+    } else {
+        (8, 12.0)
+    };
+    container(column![title, about, accent, stack![highlight, tools]].spacing(spacing))
+        .padding([above, CARD_PADDING])
+        .width(Fill)
+        .height(Fill)
+        .style(move |theme: &iced::Theme| {
+            if is_grabbed {
+                arrange::held(theme)
+            } else {
+                styles::card_lit(presence)(theme)
+            }
+        })
+        .into()
 }
 
 /// The highlight behind the rows: it glides to the row at `at` (a fraction
@@ -246,16 +435,18 @@ fn tile<'a>(
     menu: &'a Menu,
     tool: &'static Tool,
     place: usize,
-    height: f32,
-    width: f32,
+    shape: Shape,
     lit: f32,
 ) -> Element<'a, Input> {
-    let selected = menu.selected() == place;
+    let Shape {
+        tile: height,
+        width,
+        ..
+    } = shape;
     let large = height >= 76.0;
-    let name_size = if large { 21.0 } else { size::ITEM };
     let about_size = if large { size::BODY } else { size::SMALL };
     let name = text(tool.name)
-        .size(name_size)
+        .size(name_size(height))
         .color(mix(faded(INK, 0.86), INK, lit))
         .wrapping(Wrapping::None);
     let hotkey = menu.hotkey(Target::Tool(tool.id));
@@ -271,39 +462,27 @@ fn tile<'a>(
             .line_height(1.3)
             .wrapping(Wrapping::None)
     });
-    let key: Element<_> = match hotkey {
-        Some(hotkey) => container(text(hotkey.to_string()).size(size::SMALL).color(INK))
-            .padding([3, 8])
-            .style(styles::chip)
-            .into(),
-        None => space().into(),
-    };
     // The words never move: the highlight moves behind them.
     let content = row![
         container(column![name, about].spacing(4))
             .clip(true)
             .width(Fill),
-        key,
+        hotkey_chip(hotkey),
     ]
     .spacing(16)
     .align_y(Center)
     .height(Fill)
     .padding(Padding::ZERO.left(INDENT).right(12));
-    mouse_area(
-        button(content)
-            .on_press(if selected {
-                Input::StartSelected
-            } else {
-                Input::Select(place)
-            })
-            .padding(0)
-            .width(Fill)
-            .height(height)
-            .style(styles::pressable),
-    )
-    .on_enter(Input::Select(place))
-    .interaction(mouse::Interaction::Pointer)
-    .into()
+    pick_by_pointer(menu, content.into(), place, height)
+}
+
+/// Smaller in a low row.
+fn name_size(height: f32) -> f32 {
+    if height >= 76.0 {
+        21.0
+    } else {
+        size::ITEM.min(height * 0.56)
+    }
 }
 
 /// `words` cut to what fits in `lines` lines of `room` pixels, with an
@@ -661,6 +840,7 @@ fn footer(menu: &Menu) -> Element<'_, Input> {
         space::horizontal(),
         moves.spacing(22),
         vertical_rule(),
+        hint("Ctrl+E", "arrange"),
         hint("Ctrl+H", "hotkey"),
         hint("Ctrl+,", "settings"),
         hint("Esc", "close"),

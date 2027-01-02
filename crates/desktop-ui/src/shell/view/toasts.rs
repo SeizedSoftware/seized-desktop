@@ -79,10 +79,13 @@ pub fn notice(kept: &Kept, letters: usize) -> Element<'_, Input> {
     .spacing(5)
     .width(Fill);
     let content = button(
-        row![kept.picture.view(34.0), container(words).clip(true).width(Fill)]
-            .spacing(14)
-            .align_y(Center)
-            .height(Fill),
+        row![
+            kept.picture.view(34.0),
+            container(words).clip(true).width(Fill)
+        ]
+        .spacing(14)
+        .align_y(Center)
+        .height(Fill),
     )
     .on_press(Input::Notice(id))
     .padding([0, 14])

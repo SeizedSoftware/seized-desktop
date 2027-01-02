@@ -87,9 +87,13 @@ enum Message {
 struct Windows {
     shell: Shell,
     menu: Option<Session>,
-    /// Whether the host heard that it is drawn.
+    /// Whether the host heard that the bar is on the screen.
     bar_drawn: Cell<bool>,
     menu_drawn: Cell<bool>,
+    /// Whether the host heard that the menu is on the screen.
+    menu_told: bool,
+    /// The search field gets focus as soon as it can.
+    wants_focus: bool,
     host: Box<dyn Host>,
     open: HashMap<Surface, (window::Id, Spec)>,
 }
@@ -119,6 +123,8 @@ pub fn run(
         menu: None,
         bar_drawn: Cell::new(false),
         menu_drawn: Cell::new(false),
+        menu_told: false,
+        wants_focus: false,
         host: Box::new(host),
         open: HashMap::new(),
     }));
@@ -147,12 +153,14 @@ pub fn run(
             let (key, modifiers) = crate::window::key(event)?;
             Some(Message::Key(id, key, modifiers))
         });
-        let ticks = windows.shell.next_tick().map(|next| {
-            time::every(next).map(|now| Message::Input(Input::Tick(now)))
-        });
+        let ticks = windows
+            .shell
+            .next_tick()
+            .map(|next| time::every(next).map(|now| Message::Input(Input::Tick(now))));
         // Only while something moves: a shell at rest draws nothing.
         let menu = windows.menu.as_ref().is_some_and(Session::is_moving);
-        let menu = menu.then(|| time::every(FRAME).map(|now| Message::Menu(menu::Input::Tick(now))));
+        let menu =
+            menu.then(|| time::every(FRAME).map(|now| Message::Menu(menu::Input::Tick(now))));
         let more = [ticks, menu].into_iter().flatten();
         Subscription::batch([news, keys].into_iter().chain(more))
     })
@@ -179,7 +187,20 @@ impl Windows {
         let now = Instant::now();
         let input = match message {
             Message::Input(input) => input,
-            Message::Menu(input) => return self.menu(input, now),
+            Message::Menu(input) => {
+                if self.menu_drawn.get() && !self.menu_told {
+                    self.menu_told = true;
+                    self.host.drawn(Drawn::Menu);
+                }
+                // Only a window that was drawn has a field to give focus to.
+                let focus = self.wants_focus && self.menu_drawn.get();
+                let task = self.menu(input, now);
+                if focus && self.shell.is_menu_open() {
+                    self.wants_focus = false;
+                    return Task::batch([operation::focus(menu::PROMPT), task]);
+                }
+                return task;
+            }
             Message::Key(id, key, modifiers) => {
                 let is = |surface| self.open.get(&surface).is_some_and(|(open, _)| *open == id);
                 if is(Surface::Menu) {
@@ -214,15 +235,22 @@ impl Windows {
         if self.shell.has_menu() {
             if self.menu.is_none() {
                 self.menu_drawn.set(false);
+                self.menu_told = false;
                 let MenuContent {
                     monitors,
                     hotkeys,
                     apps,
                 } = self.host.menu();
-                self.menu = Some(Session::new(monitors, hotkeys, apps, start_at));
+                self.menu = Some(Session::new(
+                    self.shell.config.clone(),
+                    monitors,
+                    hotkeys,
+                    apps,
+                    start_at,
+                ));
             }
             if self.shell.is_menu_open() && !was_open {
-                tasks.push(operation::focus(menu::PROMPT));
+                self.wants_focus = true;
             }
         } else if self.menu.take().is_some() {
             self.host.free_screen();
@@ -245,6 +273,11 @@ impl Windows {
         match menu.update(input) {
             menu::Outcome::Nothing => return Task::none(),
             menu::Outcome::Focus => return operation::focus(menu::PROMPT),
+            menu::Outcome::Save(config) => {
+                wear(&config.look);
+                self.shell.config.clone_from(&config);
+                self.host.act(Order::Save(config));
+            }
             menu::Outcome::Close => {
                 self.shell.close_menu();
                 self.menu = None;
@@ -335,16 +368,12 @@ impl Windows {
                 }
                 view::bar(&self.shell, monitor).map(Message::Input)
             }
-            Surface::Widgets(_, corner) => {
-                view::widgets(&self.shell, *corner).map(Message::Input)
-            }
+            Surface::Widgets(_, corner) => view::widgets(&self.shell, *corner).map(Message::Input),
             Surface::Panel => view::panel(&self.shell).map(Message::Input),
             Surface::Toasts => view::toasts(&self.shell).map(Message::Input),
             Surface::Menu => match &self.menu {
                 Some(menu) => {
-                    if !self.menu_drawn.replace(true) {
-                        self.host.drawn(Drawn::Menu);
-                    }
+                    self.menu_drawn.set(true);
                     menu.view().map(Message::Menu)
                 }
                 None => space().into(),

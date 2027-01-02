@@ -10,7 +10,10 @@ use iced::{
     Background, Element, Font,
     Length::{Fill, Fixed, Shrink},
     Padding, Theme, mouse,
-    widget::{button, column, container, mouse_area, progress_bar, row, space, stack, text, text::Wrapping},
+    widget::{
+        button, column, container, mouse_area, progress_bar, row, space, stack, text,
+        text::Wrapping,
+    },
 };
 
 use super::{bar_style, cut, quiet};
@@ -67,10 +70,7 @@ pub fn bar<'a>(shell: &'a Shell, monitor: &'a str) -> Element<'a, Input> {
         .height(Fill)
         .padding(if bar.upright { [4, 0] } else { [0, 4] })
         .style(|_: &Theme| container::background(faded(PANEL, 0.96)));
-    let line = || {
-        container(space())
-            .style(|_: &Theme| container::background(faded(INK, 0.16)))
-    };
+    let line = || container(space()).style(|_: &Theme| container::background(faded(INK, 0.16)));
     use desktop_core::shell::Edge;
     let content: Element<_> = match shell.edge() {
         Edge::Top => column![content, line().width(Fill).height(1)].into(),
@@ -98,7 +98,11 @@ impl<'a> Bar<'a> {
         gap: f32,
     ) -> Element<'a, Input> {
         if self.upright {
-            column(parts).spacing(gap).width(Fill).align_x(Center).into()
+            column(parts)
+                .spacing(gap)
+                .width(Fill)
+                .align_x(Center)
+                .into()
         } else {
             row(parts).spacing(gap).height(Fill).align_y(Center).into()
         }
@@ -412,12 +416,11 @@ impl<'a> Bar<'a> {
 
 /// In the top right corner of an icon.
 fn dot<'a>() -> Element<'a, Input> {
-    let dot = container(space()).width(7).height(7).style(|_: &Theme| {
-        container::background(signal()).border(iced::border::rounded(4))
-    });
-    container(dot)
-        .padding(Padding::ZERO.left(11))
-        .into()
+    let dot = container(space())
+        .width(7)
+        .height(7)
+        .style(|_: &Theme| container::background(signal()).border(iced::border::rounded(4)));
+    container(dot).padding(Padding::ZERO.left(11)).into()
 }
 
 fn up(delta: mouse::ScrollDelta) -> bool {

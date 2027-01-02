@@ -8,7 +8,9 @@ mod widgets;
 pub use self::{
     bar::bar,
     panel::{PASSWORD, panel},
-    toasts::toasts, widgets::widgets};
+    toasts::toasts,
+    widgets::widgets,
+};
 
 use iced::{
     Background, Border, Color, Element, Length, Theme,

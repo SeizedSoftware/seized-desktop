@@ -78,9 +78,7 @@ pub fn turn_on() -> Result<(), Error> {
 
 /// Also forgets everything.
 pub fn turn_off() -> Result<(), Error> {
-    autostart::CLIPBOARD
-        .disable()
-        .map_err(Error::Autostart)?;
+    autostart::CLIPBOARD.disable().map_err(Error::Autostart)?;
     stop_helper()?;
     store()?.clear().map_err(Error::Clips)
 }

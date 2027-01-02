@@ -84,7 +84,10 @@ pub fn programs(installed: &[Installed], find: impl Fn(Icon) -> Icon) -> Vec<Pro
     let programs = installed.iter().map(|one| Program {
         id: one.app.id.clone(),
         name: one.app.name.clone(),
-        icon: one.icon.clone().map_or(Icon::None, |name| find(Icon::Named(name))),
+        icon: one
+            .icon
+            .clone()
+            .map_or(Icon::None, |name| find(Icon::Named(name))),
         window: one.window.clone(),
     });
     programs.collect()

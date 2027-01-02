@@ -55,9 +55,7 @@ fn clock(shell: &Shell) -> Element<'_, Input> {
             text(":").font(BOLD).size(64).color(signal()),
             text(clock.minute.clone()).font(BOLD).size(64),
         ],
-        text(clock.long_date.clone())
-            .size(size::SMALL)
-            .color(MUTED),
+        text(clock.long_date.clone()).size(size::SMALL).color(MUTED),
     ]
     .into()
 }

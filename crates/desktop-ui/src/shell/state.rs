@@ -99,10 +99,7 @@ pub enum Order {
     Join(String, Option<String>),
     StopTimer(String),
     Save(Box<ShellConfig>),
-    Start {
-        picked: Picked,
-        from_menu: bool,
-    },
+    Start { picked: Picked, from_menu: bool },
     Leave(Leave),
 }
 
@@ -374,7 +371,12 @@ impl Shell {
             }
             Input::Dismiss(id) => self.drop_notice(id, Gone::Dismissed, &mut orders),
             Input::DismissAll => {
-                for id in self.notices.iter().map(|kept| kept.notice.id).collect::<Vec<_>>() {
+                for id in self
+                    .notices
+                    .iter()
+                    .map(|kept| kept.notice.id)
+                    .collect::<Vec<_>>()
+                {
                     self.drop_notice(id, Gone::Dismissed, &mut orders);
                 }
             }
@@ -565,7 +567,10 @@ impl Shell {
 
     fn notice(&mut self, notice: Notice, now: Instant, orders: &mut Vec<Order>) {
         let muted = &self.config.notices.muted;
-        if muted.iter().any(|app| app.eq_ignore_ascii_case(&notice.app)) {
+        if muted
+            .iter()
+            .any(|app| app.eq_ignore_ascii_case(&notice.app))
+        {
             orders.push(Order::Gone(notice.id, Gone::Dismissed));
             return;
         }
@@ -800,7 +805,10 @@ impl Shell {
             ));
         }
         for place in Corner::ALL {
-            let height = self.widgets(place).map(|kind| self.widget_height(kind)).sum();
+            let height = self
+                .widgets(place)
+                .map(|kind| self.widget_height(kind))
+                .sum();
             let Some(monitor) = main(&self.monitors).filter(|_| height > 0) else {
                 continue;
             };
@@ -866,11 +874,13 @@ impl Shell {
                     size: (0, 0),
                     margin: (0, 0, 0, 0),
                     zone: -1,
-                    keyboard: if self.is_menu_open() {
-                        KeyboardInteractivity::Exclusive
-                    } else {
-                        // The window of the tool gets the keys.
+                    // COSMIC picks who gets the keys when a window comes or
+                    // goes, and not when one asks later. So behind a tool
+                    // that is about to close it asks already.
+                    keyboard: if matches!(self.menu, MenuState::Leaving(_)) {
                         KeyboardInteractivity::None
+                    } else {
+                        KeyboardInteractivity::Exclusive
                     },
                     is_glass: false,
                 },
@@ -940,7 +950,10 @@ fn main(monitors: &[String]) -> Option<&String> {
             .iter()
             .any(|kind| name.starts_with(kind))
     };
-    monitors.iter().find(is_built_in).or_else(|| monitors.first())
+    monitors
+        .iter()
+        .find(is_built_in)
+        .or_else(|| monitors.first())
 }
 
 /// How long ago something came, in a word.
@@ -973,7 +986,8 @@ pub fn month(year: i32, month: u32, by: i32) -> (i32, u32, u32, u32) {
     } else {
         (year, month as i32)
     };
-    let saturday = 1 + 13 * (m + 1) / 5 + y + y.div_euclid(4) - y.div_euclid(100) + y.div_euclid(400);
+    let saturday =
+        1 + 13 * (m + 1) / 5 + y + y.div_euclid(4) - y.div_euclid(100) + y.div_euclid(400);
     let starts = (saturday + 5).rem_euclid(7) as u32;
     (year, month, starts, days)
 }
@@ -1102,7 +1116,10 @@ mod tests {
             app: "Spam".into(),
             ..notice(3)
         };
-        assert_eq!(come(&mut shell, spam, now), [Order::Gone(3, Gone::Dismissed)]);
+        assert_eq!(
+            come(&mut shell, spam, now),
+            [Order::Gone(3, Gone::Dismissed)]
+        );
         assert_eq!(shell.notices().len(), 2);
     }
 

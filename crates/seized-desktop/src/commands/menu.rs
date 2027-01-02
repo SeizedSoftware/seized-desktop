@@ -1,10 +1,11 @@
 use std::time::Duration;
 
 use desktop_capture::Capturer;
-use desktop_core::{ToolId, note::NoteKind, search::App};
+use desktop_core::{ShellConfig, ToolId, note::NoteKind, search::App};
 use desktop_ui::{
     back,
     menu::{self, Picked},
+    shell,
     toast::{self, Notice},
 };
 
@@ -80,7 +81,17 @@ fn again<L>(
 fn once(overlay: Option<Lock>, start_at: Option<ToolId>) -> Result<Option<ToolId>, Error> {
     let monitors = Capturer::connect()?.monitors();
     let installed = apps::installed();
-    let picked = menu::open(monitors, hotkey::store(), listed(&installed), start_at)?;
+    // A file that cannot be read is no reason to have no menu. It is only
+    // written again when the user arranges something.
+    let config = ShellConfig::load().unwrap_or_default();
+    shell::wear(&config.look);
+    let save = |config: &ShellConfig| {
+        if let Err(error) = config.save() {
+            eprintln!("seized-desktop: {error}");
+        }
+    };
+    let apps = listed(&installed);
+    let picked = menu::open(config, save, monitors, hotkey::store(), apps, start_at)?;
     let tool = match picked {
         Some(Picked::Tool(tool)) => tool,
         Some(Picked::App(id)) => {

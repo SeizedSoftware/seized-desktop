@@ -26,19 +26,17 @@ pub enum Glyph {
     Maximize,
     Pin,
     Move,
-    Gear,
     Back,
     Forward,
-    Key,
 }
 
 impl Glyph {
     fn lines(self) -> &'static str {
         match self {
-            Self::Home => r#"<path d="M2.5 2.5h4v4h-4zM9.5 2.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z"/>"#,
-            Self::Bell => {
-                r#"<path d="M4 11V7a4 4 0 0 1 8 0v4l1.3 1.5H2.7zM6.5 14.3h3"/>"#
+            Self::Home => {
+                r#"<path d="M2.5 2.5h4v4h-4zM9.5 2.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z"/>"#
             }
+            Self::Bell => r#"<path d="M4 11V7a4 4 0 0 1 8 0v4l1.3 1.5H2.7zM6.5 14.3h3"/>"#,
             Self::BellOff => {
                 r#"<path d="M4 11V7a4 4 0 0 1 6-3.4M12 7v4l1.3 1.5H5M6.5 14.3h3M2 14 14 2"/>"#
             }
@@ -60,14 +58,8 @@ impl Glyph {
             Self::Maximize => r#"<path d="M3.5 3.5h9v9h-9z"/>"#,
             Self::Pin => r#"<path d="M5.5 2.5h5M6.3 2.5v4.7L4.5 9.5h7L9.7 7.2V2.5M8 9.5v4.5"/>"#,
             Self::Move => r#"<path d="M2.5 3.5h5v9h-5zM10 8h4M12.2 6 14 8l-1.8 2"/>"#,
-            Self::Gear => {
-                r#"<circle cx="8" cy="8" r="2"/><path d="M2 4.5h5M11 4.5h3M9 3v3M2 11.5h3M9 11.5h5M7 10v3" stroke-opacity="0.9"/>"#
-            }
             Self::Back => r#"<path d="M9.8 3.5 5.3 8l4.5 4.5"/>"#,
             Self::Forward => r#"<path d="M6.2 3.5 10.7 8l-4.5 4.5"/>"#,
-            Self::Key => {
-                r#"<circle cx="5" cy="8" r="2.6"/><path d="M7.6 8H14M11.5 8v2.5"/>"#
-            }
         }
     }
 }
@@ -101,7 +93,11 @@ pub fn speaker<'a, Message: 'a>(volume: Volume, size: f32, color: Color) -> Elem
     draw(&format!("{body}{waves}"), size, color)
 }
 
-pub fn network<'a, Message: 'a>(network: &Network, size: f32, color: Color) -> Element<'a, Message> {
+pub fn network<'a, Message: 'a>(
+    network: &Network,
+    size: f32,
+    color: Color,
+) -> Element<'a, Message> {
     let lines = match network {
         Network::Offline => {
             r#"<path d="M8 13v.2M5.5 10.3a3.6 3.6 0 0 1 5 0" stroke-opacity="0.35"/><path d="M3 3l10 10"/>"#.to_owned()

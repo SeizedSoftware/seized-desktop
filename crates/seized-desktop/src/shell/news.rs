@@ -250,7 +250,11 @@ fn every_second(mut config: ShellConfig, tell: Sender<News>) {
                 had_timers = !timers.is_empty();
                 news.push(News::Timers(timers));
             }
-            if config.widgets.iter().any(|one| one.kind == WidgetKind::Notes) {
+            if config
+                .widgets
+                .iter()
+                .any(|one| one.kind == WidgetKind::Notes)
+            {
                 if reads_notes == 0 {
                     let new = first_lines();
                     if new != notes {
@@ -267,7 +271,11 @@ fn every_second(mut config: ShellConfig, tell: Sender<News>) {
             }
             // To the start of the next second, so the clock does not skip one.
             let past = Duration::from_nanos(now.subsec_nanosecond().unsigned_abs().into());
-            thread::sleep(Duration::from_secs(1).saturating_sub(past).max(Duration::from_millis(20)));
+            thread::sleep(
+                Duration::from_secs(1)
+                    .saturating_sub(past)
+                    .max(Duration::from_millis(20)),
+            );
         }
     });
 }

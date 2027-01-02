@@ -438,6 +438,24 @@ impl Home {
             .extend(order.iter().map(|one| one.slug().to_owned()));
     }
 
+    /// Moves a pinned tool past the one beside it.
+    pub fn shift_pinned(&mut self, tool: &Tool, by: isize) {
+        // Without the names of tools that are gone, which have no place.
+        let mut order: Vec<_> = self
+            .pinned()
+            .iter()
+            .map(|one| one.slug().to_owned())
+            .collect();
+        let at = order.iter().position(|name| name == tool.slug());
+        let to = at.and_then(|at| at.checked_add_signed(by.signum()));
+        if let (Some(at), Some(to)) = (at, to)
+            && to < order.len()
+        {
+            order.swap(at, to);
+            self.pinned = order;
+        }
+    }
+
     pub fn shift_section(&mut self, section: Module, by: isize) {
         let mut order = self.sections();
         let Some(at) = order.iter().position(|one| *one == section) else {
@@ -577,6 +595,11 @@ impl ShellConfig {
             source,
         };
         let text = toml::to_string(self).map_err(|error| failed(io::Error::other(error)))?;
+        // One that the user made a mistake in was read as the defaults. It
+        // stays beside the new one, as there may be much in it.
+        if matches!(Self::load_from(path), Err(ShellConfigError::Parse { .. })) {
+            fs::rename(path, path.with_extension("toml.broken")).map_err(failed)?;
+        }
         replace(path, format!("{HEADER}{text}").as_bytes()).map_err(failed)
     }
 }
@@ -751,5 +774,34 @@ mod tests {
         for wrong in ["", "#ff", "#gg5a5f", "red"] {
             assert!(wrong.parse::<Accent>().is_err());
         }
+    }
+
+    #[test]
+    fn a_file_with_a_mistake_is_kept_beside_the_new_one() {
+        let path = std::env::temp_dir()
+            .join(format!("desktop-core-broken-{}", std::process::id()))
+            .join("shell.toml");
+        replace(&path, b"this is not toml").unwrap();
+        assert!(ShellConfig::load_from(&path).is_err());
+        ShellConfig::default().save_to(&path).unwrap();
+        assert_eq!(
+            ShellConfig::load_from(&path).unwrap(),
+            ShellConfig::default()
+        );
+        let kept = fs::read_to_string(path.with_extension("toml.broken")).unwrap();
+        assert_eq!(kept, "this is not toml");
+    }
+
+    #[test]
+    fn a_pinned_tool_moves_past_the_one_beside_it() {
+        let mut home = Home {
+            pinned: vec!["gone".into(), "note".into(), "timer".into()],
+            ..Home::default()
+        };
+        let timer = *home.pinned().last().unwrap();
+        home.shift_pinned(timer, -1);
+        assert_eq!(home.pinned, ["timer", "note"]);
+        home.shift_pinned(timer, -1);
+        assert_eq!(home.pinned, ["timer", "note"]);
     }
 }

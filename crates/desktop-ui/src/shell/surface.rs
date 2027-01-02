@@ -41,11 +41,7 @@ impl Spec {
     /// Whether the change from `before` needs a new surface.
     pub fn needs_new(&self, before: &Self) -> bool {
         (&self.monitor, self.anchor, self.is_glass)
-            != (
-                &before.monitor,
-                before.anchor,
-                before.is_glass,
-            )
+            != (&before.monitor, before.anchor, before.is_glass)
     }
 
     pub fn settings(&self, surface: &Surface) -> NewLayerShellSettings {

@@ -158,6 +158,28 @@ pub fn stop(name: &str, force: bool) -> Result<(), String> {
     result
 }
 
+/// The programs of this user called `name` that one called `parent` started.
+pub fn children(parent: &str, name: &str) -> Vec<Pid> {
+    let all = processes();
+    let parents: Vec<i32> = all
+        .iter()
+        .filter(|one| one.name == parent && one.is_mine)
+        .map(|one| one.id)
+        .collect();
+    let children = all.iter().filter(|one| {
+        one.name == name
+            && one.is_mine
+            && started_by(one.id).is_some_and(|id| parents.contains(&id))
+    });
+    children.filter_map(|one| Pid::from_raw(one.id)).collect()
+}
+
+fn started_by(id: i32) -> Option<i32> {
+    let stat = fs::read_to_string(format!("/proc/{id}/stat")).ok()?;
+    let (_, rest) = stat.rsplit_once(')')?;
+    rest.split_whitespace().nth(1)?.parse().ok()
+}
+
 fn is_desktop(name: &str) -> bool {
     name.starts_with("cosmic-") || name.starts_with("xdg-") || DESKTOP.contains(&name)
 }

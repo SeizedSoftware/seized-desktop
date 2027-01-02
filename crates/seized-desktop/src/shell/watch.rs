@@ -22,7 +22,7 @@ use super::SHELL;
 use crate::{
     control::{self, Listener},
     error::Error,
-    helper,
+    helper, meters,
     single::Lock,
 };
 
@@ -130,7 +130,11 @@ fn keep(tell: &Sender<Event>, events: &mpsc::Receiver<Event>) -> Result<(), Erro
             // The desktop ended, and the shell with it.
             return Ok(());
         }
-        failed = if started.elapsed() < SOON { failed + 1 } else { 0 };
+        failed = if started.elapsed() < SOON {
+            failed + 1
+        } else {
+            0
+        };
         if failed >= TRIES {
             return Err(Error::Said(
                 "the shell stopped twice, so COSMIC's panel is back".into(),
@@ -188,9 +192,24 @@ fn panel(shown: bool) -> Result<(), Error> {
         return Ok(());
     };
     if shown {
-        cosmic.put_back(PANELS).map_err(Error::Cosmic)
+        let was_away = cosmic.is_changed(PANELS);
+        cosmic.put_back(PANELS).map_err(Error::Cosmic)?;
+        if was_away {
+            notices_back();
+        }
+        Ok(())
     } else {
         cosmic.set(PANELS, "[]").map_err(Error::Cosmic)
+    }
+}
+
+/// COSMIC's own notices do not come back by themselves after ours took their
+/// place on the bus. Its session starts that program again when it ends, and
+/// then they do.
+fn notices_back() {
+    for id in meters::children("cosmic-session", "cosmic-notifications") {
+        // It ended by itself when this fails.
+        let _ = kill_process(id, Signal::TERM);
     }
 }
 
