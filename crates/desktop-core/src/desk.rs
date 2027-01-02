@@ -269,7 +269,7 @@ pub struct Vitals {
 }
 
 /// Ends or pauses the session.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Leave {
     Lock,
     Suspend,
@@ -294,6 +294,25 @@ impl Leave {
             Self::LogOut => "Log out",
             Self::Restart => "Restart",
             Self::PowerOff => "Power off",
+        }
+    }
+
+    /// Other words people look for it with, in English and in Dutch.
+    pub fn words(self) -> &'static [&'static str] {
+        match self {
+            Self::Lock => &["lock screen", "vergrendelen"],
+            Self::Suspend => &["suspend", "standby", "slaapstand"],
+            Self::LogOut => &["logoff", "sign out", "afmelden", "uitloggen"],
+            Self::Restart => &["reboot", "herstarten", "opnieuw opstarten"],
+            Self::PowerOff => &[
+                "shut down",
+                "turn off",
+                "switch off",
+                "halt",
+                "afsluiten",
+                "uitzetten",
+                "uitschakelen",
+            ],
         }
     }
 

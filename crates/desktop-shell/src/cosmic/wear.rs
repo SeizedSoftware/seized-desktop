@@ -9,7 +9,8 @@ use std::{
 use desktop_core::shell::{Mode, ShellConfig};
 
 use super::{
-    ACTIONS, BY_DAYLIGHT, Cosmic, DARK, Key, ONE_WALLPAPER, TILES, TILES_WHERE, WALLPAPERS, theme,
+    ACTIONS, BY_DAYLIGHT, Cosmic, DARK, Key, ONE_WALLPAPER, PANELS, TILES, TILES_WHERE, WALLPAPERS,
+    theme,
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -32,6 +33,23 @@ pub struct Commands {
     pub lock: String,
 }
 
+impl Commands {
+    /// The actions these are for, and whether the setup wants them.
+    fn wanted<'a>(
+        &'a self,
+        cosmic: &Cosmic,
+        config: &ShellConfig,
+    ) -> [(&'a str, &'a str, bool); 2] {
+        // Without our bar the home is not there either, and the user has the
+        // launcher that belongs to COSMIC's panel.
+        let has_home = cosmic.is_changed(PANELS);
+        [
+            (SUPER, &self.menu, has_home && config.home.super_key),
+            (LOCK, &self.lock, config.desktop.lock),
+        ]
+    }
+}
+
 /// Goes on after a failure, so one setting that cannot change does not keep
 /// the others from it. Returns the first failure.
 pub fn wear(cosmic: &Cosmic, config: &ShellConfig, commands: &Commands) -> Result<(), WearError> {
@@ -43,18 +61,20 @@ pub fn wear(cosmic: &Cosmic, config: &ShellConfig, commands: &Commands) -> Resul
         theme::wear(cosmic, desktop.accent.then_some(config.look.accent)),
         wallpaper(cosmic, config),
         named("tiling", tiles(cosmic, desktop.tiles)),
-        named(
-            "shortcuts",
-            actions(
-                cosmic,
-                &[
-                    (SUPER, &commands.menu, desktop.super_key),
-                    (LOCK, &commands.lock, desktop.lock),
-                ],
-            ),
-        ),
+        shortcuts(cosmic, config, commands),
     ];
     results.into_iter().collect()
+}
+
+/// Only the shortcuts, for when our bar takes the place of COSMIC's panel or
+/// gives it back.
+pub fn shortcuts(
+    cosmic: &Cosmic,
+    config: &ShellConfig,
+    commands: &Commands,
+) -> Result<(), WearError> {
+    let wanted = commands.wanted(cosmic, config);
+    named("shortcuts", actions(cosmic, &wanted))
 }
 
 fn named(what: &'static str, result: io::Result<()>) -> Result<(), WearError> {
@@ -269,7 +289,7 @@ mod tests {
             let all = cosmic.get(ACTIONS).unwrap();
             action(&all, name).map(str::to_owned)
         };
-        config.desktop.super_key = true;
+        cosmic.set(PANELS, "[]").unwrap();
         config.desktop.lock = true;
         wear(&cosmic, &config, &commands("/old")).unwrap();
         assert_eq!(now(LOCK).as_deref(), Some("\"/old/it lock\""));
@@ -278,7 +298,7 @@ mod tests {
         files::replace(&cosmic.own.join(ACTIONS.path()), changed.as_bytes()).unwrap();
 
         // The program moved meanwhile.
-        config.desktop.super_key = false;
+        config.home.super_key = false;
         wear(&cosmic, &config, &commands("/new")).unwrap();
         assert_eq!(now(SUPER).as_deref(), Some("\"rofi\""));
         assert_eq!(now(LOCK).as_deref(), Some("\"/new/it lock\""));
@@ -288,6 +308,22 @@ mod tests {
         assert_eq!(now(LOCK), None);
         assert!(now("Terminal").unwrap().contains("kitty"));
         assert!(!cosmic.is_changed(ACTIONS));
+    }
+
+    #[test]
+    fn super_is_ours_only_while_our_bar_is_there() {
+        let cosmic = cosmic("bar");
+        let config = ShellConfig::default();
+        shortcuts(&cosmic, &config, &commands("/a")).unwrap();
+        assert!(!cosmic.is_changed(ACTIONS));
+        cosmic.set(PANELS, "[]").unwrap();
+        shortcuts(&cosmic, &config, &commands("/a")).unwrap();
+        let all = cosmic.get(ACTIONS).unwrap();
+        assert_eq!(action(&all, SUPER), Some("\"/a/it menu\""));
+        cosmic.put_back(PANELS).unwrap();
+        shortcuts(&cosmic, &config, &commands("/a")).unwrap();
+        assert!(!cosmic.is_changed(ACTIONS));
+        assert_eq!(cosmic.get(ACTIONS), None);
     }
 
     #[test]
@@ -302,11 +338,11 @@ mod tests {
                 theme: Some(Mode::Dark),
                 wallpaper: Some(picture),
                 tiles: Some(true),
-                super_key: true,
                 ..Desktop::default()
             },
             ..ShellConfig::default()
         };
+        cosmic.set(PANELS, "[]").unwrap();
         wear(&cosmic, &config, &commands("/old")).unwrap();
         assert_eq!(cosmic.get(DARK).as_deref(), Some("true"));
         assert_eq!(cosmic.get(TILES).as_deref(), Some("true"));
@@ -322,6 +358,7 @@ mod tests {
         assert!(wear(&cosmic, &config, &commands("/old")).is_err());
         assert_eq!(cosmic.get(TILES), None);
 
+        cosmic.put_back(PANELS).unwrap();
         wear(&cosmic, &ShellConfig::default(), &commands("/old")).unwrap();
         assert!(!cosmic.is_changed(DARK) && !cosmic.is_changed(ACTIONS));
         assert_eq!(cosmic.get(DARK).as_deref(), Some("false"));

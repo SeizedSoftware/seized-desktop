@@ -1,6 +1,6 @@
 //! The first start: what works here, what each missing piece adds, and a hotkey.
 
-use std::{fs, path::PathBuf, process::Command, process::Stdio};
+use std::{fs, path::PathBuf};
 
 use desktop_core::{Hotkey, Target};
 use desktop_ui::{
@@ -10,7 +10,12 @@ use desktop_ui::{
 use directories::ProjectDirs;
 
 use super::{hotkey, menu};
-use crate::{error::Error, output::clipboard, single::Lock};
+use crate::{
+    error::Error,
+    output::clipboard,
+    packages::{Manager, Piece, is_there},
+    single::Lock,
+};
 
 /// Shows the welcome screen, then does what the user chose.
 pub fn run(overlay: Option<Lock>) -> Result<(), Error> {
@@ -18,6 +23,7 @@ pub fn run(overlay: Option<Lock>) -> Result<(), Error> {
     let store = hotkey::store();
     let welcome = Welcome {
         checks: checks(),
+        install_with: Manager::find().map(|manager| manager.install().into()),
         can_bind: is_cosmic(),
         hotkey: store.get(Target::Menu).map(|hotkey| hotkey.to_string()),
     };
@@ -71,26 +77,22 @@ fn is_cosmic() -> bool {
         .is_ok_and(|desktop| desktop.to_uppercase().contains("COSMIC"))
 }
 
-fn has(program: &str) -> bool {
-    Command::new("sh")
-        .args(["-c", "command -v \"$1\"", "sh", program])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|status| status.success())
-}
-
-fn check(name: &str, present: bool, found: &str, adds: &str, install: Option<&str>) -> Check {
+fn check(name: &str, present: bool, found: &str, adds: &str, packages: Option<&[&str]>) -> Check {
     Check {
         name: name.into(),
         present,
         found: found.into(),
         adds: adds.into(),
-        install: install.map(str::to_owned),
+        packages: packages
+            .unwrap_or_default()
+            .iter()
+            .map(|&name| name.into())
+            .collect(),
     }
 }
 
 fn checks() -> Vec<Check> {
+    let packages = |piece| Manager::find().map(|manager| manager.packages(piece));
     let mut checks = vec![check(
         "Screenshots",
         true,
@@ -111,16 +113,16 @@ fn checks() -> Vec<Check> {
         mp4,
         &found,
         "Small, sharp MP4 videos instead of only GIFs, and the video editor.",
-        Some("sudo apt install gstreamer1.0-tools gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly"),
+        packages(Piece::Video),
     ));
 
-    let ocr = has("tesseract");
+    let ocr = is_there("tesseract");
     checks.push(check(
         "Copy text from the screen",
         ocr,
         if ocr { "Tesseract" } else { "missing" },
         "Reads the text in any part of the screen and copies it.",
-        Some("sudo apt install tesseract-ocr"),
+        packages(Piece::Text),
     ));
 
     let cosmic = is_cosmic();

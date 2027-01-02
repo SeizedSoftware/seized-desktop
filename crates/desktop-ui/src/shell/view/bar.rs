@@ -18,11 +18,9 @@ use iced::{
 
 use super::{bar_style, cut, quiet};
 use crate::{
+    icons::{self, Glyph, Picture, glyph},
     menu::Picked,
-    shell::{
-        icons::{self, Glyph, Picture, glyph},
-        state::{Input, Panel, Shell},
-    },
+    shell::state::{Input, Panel, Shell},
     theme::{BOLD, FONT, INK, MUTED, PANEL, PENDING, faded, signal, size},
 };
 

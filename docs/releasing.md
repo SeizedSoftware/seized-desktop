@@ -10,5 +10,5 @@
    ```
 
 The [release workflow](../.github/workflows/release.yml) then runs all checks, builds the binary and publishes a GitHub
-release with the archive, its SHA-256 checksum and notes generated from the merged pull requests. It stops if the tag
+release with the installer, the archive, their SHA-256 checksums and notes generated from the merged pull requests. It stops if the tag
 and the version in `Cargo.toml` differ.

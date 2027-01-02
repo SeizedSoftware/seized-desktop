@@ -3,7 +3,7 @@
 An all-in-one desktop toolbox for Linux on Wayland, in one Rust binary. It replaces everyday utilities one tool at a
 time, and on COSMIC it can be the desktop itself: the bar, the home, the notifications and the lock screen. Part of [Seized Software](https://seized.software).
 
-![The Seized Desktop menu: a search field, the tools in six sections and a large preview of the selected one](docs/images/menu.png)
+![The Seized Desktop home: large covers of the tools, open windows and programs, with the sections along the top](docs/images/menu.png)
 
 ## Status
 
@@ -84,13 +84,20 @@ seized-desktop monitors                     # list the monitors
 
 ### Menu
 
-Super+D opens the menu over the whole screen. The tools are in six sections, by what they do: Screenshots, Read the
-screen, Video, Files, Write and keep, and Assist. The arrow keys go up and down a section, and left and right to the
-section beside it. The selected tool shows large on the right, with its hotkey. Typing searches everything at once.
+Super+D opens the menu over the whole screen. Every tool has a cover, and the background takes the colors of the selected
+one. The first page has your pinned tools, open windows, usual programs and tools. Each section has a page of its own after
+it: Screenshots, Read the screen, Video, Files, Notes and text, and This computer, and then all your programs.
+
+The arrow keys go to the cover beside, above or below, and on to the next page. Page Up, Page Down, the mouse wheel and the
+names along the top turn a whole page. Typing searches everything at once. The best result is the large cover, and Enter
+opens it. The bottom line says what the selected tool does, and sets its hotkey.
 
 The menu finds more than tools. Type the first letters of an installed program and press Enter to open it. Type a sum, such
 as `18% of 250`, `(3+4)*12` or `sqrt(2)`, or a conversion, such as `12 km in miles` or `70 f in c`, and Enter copies the
 answer. Units of length, weight, volume, time, speed, data and temperature work; currencies do not.
+
+Lock, sleep, log out, restart and power off are at the bottom. Typing `sleep`, `poweroff`, `shutdown`, `reboot` or `lock`
+finds them too, and so do the Dutch words. What closes your programs asks for a second Enter or click.
 
 ### Editor
 
@@ -158,8 +165,8 @@ the original, such as `photo edited.png`, and never changes the original.
 ### Copying text
 
 `seized-desktop text` copies the text in the region you select, also from pictures and videos. It uses Tesseract on your
-own computer, so nothing is sent anywhere: `sudo apt install tesseract-ocr`, plus a package for each other language,
-such as `tesseract-ocr-nld` for Dutch.
+own computer, so nothing is sent anywhere. The installer offers it with English. Each other language is a package of its own,
+such as `tesseract-ocr-nld` for Dutch on Ubuntu and Pop!_OS.
 
 ### Picking a color
 
@@ -212,7 +219,7 @@ To get ready first, press W before you start: it counts down 3, 5 or 10 seconds.
 and `seized-desktop record --pause` does the same for a recording of the whole screen. Nothing of a pause is in the
 recording.
 
-MP4 needs GStreamer: `sudo apt install gstreamer1.0-tools gstreamer1.0-plugins-bad`. Without it you can record GIFs.
+MP4 needs GStreamer, which the installer offers on Ubuntu, Pop!_OS, Fedora and Arch. Without it you can record GIFs.
 
 The video card encodes when it can: NVENC on an NVIDIA card, VA-API on Intel and AMD. Recordings are then 60 frames a
 second, at the full resolution of the screen, and the video editor decodes on the card too. Without one, x264 or OpenH264
@@ -301,7 +308,8 @@ seized-desktop hotkey set Ctrl+Alt+S region --replace    # take it from another 
 
 This works on COSMIC, where the hotkeys also appear in the keyboard settings under custom shortcuts. Seized Desktop does
 not take over a combination that is already in use, unless you add `--replace`. A hotkey starts the `seized-desktop` you
-set it with, so install it first.
+set it with. With two copies on one computer, the one that shows the bar takes over the hotkeys, the clipboard history
+and the start at login. Without the bar, the one that you install does.
 
 ### Settings
 
@@ -346,8 +354,9 @@ themselves.
 - **The bar** has your workspaces, pinned programs, open windows, tray icons, timers, sound, network, battery, clock and
   notifications. Right-click a window to close, move or pin it. Click the sound or the network for the volume, Wi-Fi, the
   brightness and the power buttons.
-- **The home** is the menu, already open behind everything. Ctrl+E arranges it: pin up to four tools at the top, move tools
-  and sections, and hide what you do not use. Search still finds what is hidden.
+- **The home** is the menu, already open behind everything. Ctrl+E arranges it: pin up to four tools, which come first, move tools
+  and sections, and hide what you do not use. Search still finds what is hidden, and your open windows too. The Super key
+  opens it while our bar is on. "Super opens the home" on the page below gives that key back to COSMIC's launcher.
 - **Notifications** show in the corner and wait in the list behind the bell. Quiet shows only urgent ones.
 
 ### Arranging it
@@ -355,8 +364,8 @@ themselves.
 ![The page to arrange your desktop, with a preview](docs/images/desktop.png)
 
 `seized-desktop desktop` opens the page for the look, the bar, the widgets and whole setups. Everything you change works at
-once, and Ctrl+Z takes it back. The wallpaper, the theme, the accent, tiling, the Super key and the lock screen are settings of
-COSMIC itself. Seized Desktop keeps what you had, and "Put back" on the last tab brings all of it back.
+once, and Ctrl+Z takes it back. The wallpaper, the theme, the accent, tiling and the lock screen are settings of COSMIC
+itself. Seized Desktop keeps what you had, and "Put back" on the last tab brings all of it back.
 
 A setup is the whole arrangement under a name, such as "Work". `seized-desktop setup use Work` switches to it, so a hotkey or
 your own script can do it too. Everything is in `~/.config/seized-desktop/shell.toml`.
@@ -403,14 +412,23 @@ More in [docs/adding-a-tool.md](docs/adding-a-tool.md).
 
 ## Install
 
-Download the archive from [Releases](https://github.com/SeizedSoftware/seized-desktop/releases), then:
+Download the `.run` file from [Releases](https://github.com/SeizedSoftware/seized-desktop/releases), then start it in a
+terminal:
 
 ```bash
-tar -xzf seized-desktop-*-linux-x86_64.tar.gz
-install -Dm755 seized-desktop-*/seized-desktop ~/.local/bin/seized-desktop
-install -Dm644 seized-desktop-*/seized-desktop.desktop ~/.local/share/applications/seized-desktop.desktop
-install -Dm644 seized-desktop-*/seized-desktop.svg ~/.local/share/icons/hicolor/scalable/apps/seized-desktop.svg
+sh seized-desktop-*-linux-x86_64.run
 ```
+
+It puts everything in your own folders, so it needs no password. It offers the packages that recording and copying text
+need, and on COSMIC it asks whether our bar takes the place of COSMIC's. On a desktop where Seized Desktop cannot work, it
+says so and how to get COSMIC. A newer file installs over an older one. The same file works for everybody, so you can send it
+to somebody else.
+
+`~/.local/bin/seized-desktop uninstall` takes it off again and gives COSMIC back what was changed. Your notes and settings
+stay.
+
+The `.tar.gz` has the same program to unpack yourself; `./seized-desktop install` in that folder does the rest. A build of
+your own installs in the same way.
 
 ## Build
 
@@ -436,7 +454,8 @@ help: [CONTRIBUTING.md](CONTRIBUTING.md).
 ## License
 
 Seized Desktop is free software under the GNU Affero General Public License, version 3 or (at your option) any later
-version: see [LICENSE](LICENSE). The bundled IBM Plex Mono fonts are under the
+version: see [LICENSE](LICENSE). The bundled icons are from Lucide, under the
+[ISC licence](assets/icons/LICENSE), the IBM Plex fonts are under the
 [SIL Open Font License 1.1](assets/fonts/OFL.txt), and the emoji names are from emojibase-data under the
 [MIT License](assets/emoji/LICENSE-emojibase). Each release archive has the licences of the libraries it contains in
 `THIRD-PARTY.txt`.

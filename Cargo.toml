@@ -26,6 +26,8 @@ gif = "0.14"
 iced = { version = "0.14", default-features = false, features = ["advanced", "canvas", "image-without-codecs", "svg", "wgpu", "tiny-skia", "web-colors", "smol", "wayland"] }
 iced_layershell = { version = "0.19.1", default-features = false }
 iced_sessionlock = { version = "0.19.1", default-features = false }
+# The version iced draws icons with.
+resvg = { version = "0.45", default-features = false }
 image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "webp"] }
 jiff = "0.2"
 nonstick = { version = "0.1.2", default-features = false, features = ["link"] }
@@ -57,6 +59,16 @@ unsafe_code = "deny"
 unwrap_used = "warn"
 expect_used = "warn"
 undocumented_unsafe_blocks = "warn"
+
+# The covers of the home take seconds to draw without this.
+[profile.dev.package.resvg]
+opt-level = 3
+[profile.dev.package.tiny-skia]
+opt-level = 3
+[profile.dev.package.tiny-skia-path]
+opt-level = 3
+[profile.dev.package.usvg]
+opt-level = 3
 
 [profile.release]
 lto = "thin"

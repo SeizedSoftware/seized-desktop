@@ -23,6 +23,7 @@ seized-desktop ──┬── desktop-ui ───────┐
 | `crates/seized-desktop/src/input.rs` | Opens pictures from files and the clipboard |
 | `crates/seized-desktop/src/notes.rs`, `timers.rs` | Keep the notes, the snippets and the timers |
 | `crates/seized-desktop/src/apps.rs` | Finds and starts installed programs |
+| `crates/seized-desktop/src/packages.rs` | What comes from packages, and their names on each family of Linux |
 | `crates/seized-desktop/src/stitch.rs` | Joins pictures of a scrolling page |
 | `crates/seized-desktop/src/qr.rs` | Reads QR codes |
 | `crates/seized-desktop/src/ocr.rs` | Reads the text in a picture, through Tesseract |
@@ -48,7 +49,8 @@ seized-desktop ──┬── desktop-ui ───────┐
 | `crates/desktop-ui/src/shell` | The bar, its panels, notices and widgets: `state.rs` decides, `surface.rs` says which windows there are, `view` draws |
 | `crates/desktop-ui/src/desktop` | The page to arrange the desktop, in the same way; `preview.rs` draws the small desktop |
 | `crates/desktop-ui/src/lock` | The lock screen, in the same way |
-| `crates/desktop-ui/src/menu` | The menu: `state.rs` decides, `view.rs` draws the six sections |
+| `crates/desktop-ui/src/menu` | The home: `state.rs` decides, `pages.rs` places the tiles, `wall.rs` draws them and `view.rs` everything around them |
+| `crates/desktop-ui/src/covers.rs` | The covers on the tiles, made from `assets/covers` and the icons of programs |
 | `crates/desktop-ui/src/video` | The video editor: parts, crop, mute; `timeline.rs` draws the timeline and the crop |
 | `crates/desktop-ui/src/widgets/motion.rs` | How windows open: easing, the grid, the sweeping line, the curtain, the brackets |
 | `crates/desktop-ui/src/history` | The clipboard history: `state.rs` decides, `view.rs` draws |
@@ -64,6 +66,7 @@ seized-desktop ──┬── desktop-ui ───────┐
 | `crates/desktop-ui/src/recording` | The frame and the button around a region that is being recorded or scrolled |
 | `crates/desktop-ui/src/toast` | The short message for tools without a window, and for errors |
 | `crates/desktop-ui/src/theme` | Colours, type and widget styles |
+| `crates/desktop-ui/src/icons.rs` | Every icon; the drawings from Lucide are in `assets/icons` |
 | `crates/desktop-ui/src/widgets` | Drawings shared between windows |
 | `assets` | Fonts, built into the binary |
 | `packaging` | The desktop entry and the icon |

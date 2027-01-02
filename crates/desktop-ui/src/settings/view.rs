@@ -192,7 +192,7 @@ fn switch<'a>(on: bool) -> Element<'a, Input> {
             .height(22)
             .padding(3)
             .align_x(if on { End } else { Start })
-            .style(styles::screen),
+            .style(styles::groove),
     ]
     .spacing(12)
     .align_y(Center)

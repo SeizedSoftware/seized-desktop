@@ -1,6 +1,5 @@
-//! Seized Desktop's look: bone-white instruments on warm black, with one signal red.
-//!
-//! The colours and the typeface are those of seized.software's dark mode.
+//! Seized Desktop's look: warm white on soft black, round corners, and one accent
+//! for what is selected.
 
 pub mod styles;
 
@@ -9,11 +8,21 @@ use std::{
     sync::atomic::{AtomicU32, Ordering},
 };
 
-use iced::{Color, Font, Theme, color, font::Weight, theme::Palette};
+use iced::{
+    Color, Font, Size, Theme,
+    advanced::{
+        graphics::text::Paragraph,
+        text::{Alignment, LineHeight, Paragraph as _, Shaping, Text, Wrapping},
+    },
+    alignment::Vertical,
+    color,
+    font::Weight,
+    theme::Palette,
+};
 
-pub const FONT: Font = Font::with_name("IBM Plex Mono");
+pub const FONT: Font = Font::with_name("IBM Plex Sans");
 pub const BOLD: Font = Font {
-    weight: Weight::Bold,
+    weight: Weight::Semibold,
     ..FONT
 };
 
@@ -21,8 +30,8 @@ pub const BOLD: Font = Font {
 /// installed.
 pub fn fonts() -> Vec<Cow<'static, [u8]>> {
     vec![
-        include_bytes!("../../../../assets/fonts/IBMPlexMono-Regular.ttf").into(),
-        include_bytes!("../../../../assets/fonts/IBMPlexMono-Bold.ttf").into(),
+        include_bytes!("../../../../assets/fonts/IBMPlexSans-Regular.ttf").into(),
+        include_bytes!("../../../../assets/fonts/IBMPlexSans-SemiBold.ttf").into(),
     ]
 }
 
@@ -46,7 +55,41 @@ pub fn set_accent([red, green, blue]: [u8; 3]) {
 
 /// Not available yet.
 pub const PENDING: Color = color!(0xe0_a6_3a);
-pub const PANEL: Color = color!(0x12_10_0d);
+pub const PANEL: Color = color!(0x19_18_17);
+
+/// Of the corners of buttons and rows, and of the larger areas around them.
+pub const ROUND: f32 = 8.0;
+pub const ROUNDER: f32 = 14.0;
+
+/// How wide one line of text is.
+pub fn text_width(words: &str, size: f32, font: Font) -> f32 {
+    Paragraph::with_text(Text {
+        content: words,
+        bounds: Size::INFINITE,
+        size: size.into(),
+        line_height: LineHeight::default(),
+        font,
+        align_x: Alignment::Default,
+        align_y: Vertical::Top,
+        shaping: Shaping::Advanced,
+        wrapping: Wrapping::None,
+    })
+    .min_bounds()
+    .width
+}
+
+/// `words` cut to what fits on one line of `room` pixels, with an ellipsis
+/// when it is cut.
+pub fn fit(words: &str, room: f32, size: f32, font: Font) -> String {
+    let fits = |words: &str| text_width(words, size, font) <= room;
+    if fits(words) {
+        return words.to_owned();
+    }
+    let ends: Vec<usize> = words.char_indices().map(|(at, _)| at).collect();
+    let cut = |end: usize| format!("{}…", words[..end].trim_end_matches([',', ';', ':', ' ']));
+    let count = ends.partition_point(|end| fits(&cut(*end)));
+    cut(count.checked_sub(1).map_or(0, |last| ends[last]))
+}
 
 /// Type sizes.
 pub mod size {
@@ -74,4 +117,19 @@ pub fn theme() -> Theme {
             danger: signal(),
         },
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_title_is_cut_to_its_room() {
+        let title = "Trains from Ghent to Antwerp, and back again on a Sunday";
+        let fitted = fit(title, 120.0, 14.0, FONT);
+        assert!(fitted.ends_with('…'), "{fitted}");
+        assert!(text_width(&fitted, 14.0, FONT) <= 120.0);
+        assert!(fitted.len() > 8);
+        assert_eq!(fit("Short", 120.0, 14.0, FONT), "Short");
+    }
 }

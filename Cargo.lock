@@ -871,6 +871,7 @@ dependencies = [
  "iced_sessionlock",
  "image",
  "png 0.18.1",
+ "resvg",
  "thiserror 2.0.21",
 ]
 

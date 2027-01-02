@@ -87,8 +87,18 @@ impl Module {
             Self::Screen => "Read the screen",
             Self::Video => "Video",
             Self::Files => "Files",
-            Self::Write => "Write and keep",
-            Self::Assist => "Assist",
+            Self::Write => "Notes and text",
+            Self::Assist => "This computer",
+        }
+    }
+
+    /// The same in one word, for where there is little room.
+    pub const fn short(self) -> &'static str {
+        match self {
+            Self::Screen => "Screen",
+            Self::Write => "Notes",
+            Self::Assist => "Computer",
+            _ => self.label(),
         }
     }
 
@@ -123,6 +133,8 @@ pub struct Tool {
     pub id: ToolId,
     pub module: Module,
     pub name: &'static str,
+    /// What it does in a few words, for beside its name.
+    pub hint: &'static str,
     pub summary: &'static str,
     /// The command to bind to a shortcut in COSMIC's settings.
     pub command: &'static str,
@@ -149,7 +161,8 @@ pub const ALL: &[Tool] = &[
         id: ToolId::CaptureRegion,
         module: Module::Screenshots,
         name: "Capture region",
-        summary: "The screen freezes. Drag a box, draw on it in the editor, then copy, save or pin it.",
+        hint: "Drag a box and mark it up",
+        summary: "Drag a box on the frozen screen. Then draw on it in the editor, and copy, save or pin it.",
         command: "seized-desktop shot region",
         keywords: &[
             "screenshot",
@@ -169,6 +182,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::CaptureScreen,
         module: Module::Screenshots,
         name: "Capture screen",
+        hint: "Every monitor at once",
         summary: "Takes every monitor at full resolution, to the clipboard and a PNG file.",
         command: "seized-desktop shot screen",
         keywords: &["screenshot", "fullscreen", "monitor", "print"],
@@ -178,6 +192,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::CaptureWindow,
         module: Module::Screenshots,
         name: "Capture window",
+        hint: "Only the window you pick",
         summary: "Choose one of the open windows from pictures of them. Only that window is taken, also when something covers it.",
         command: "seized-desktop shot window",
         keywords: &["screenshot", "window", "app", "program", "application"],
@@ -187,6 +202,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::CaptureLater,
         module: Module::Screenshots,
         name: "Capture in 3 seconds",
+        hint: "Time to open a menu first",
         summary: "Time to open a menu or hover something first, then the screen freezes and you select a region.",
         command: "seized-desktop shot region --delay 3",
         keywords: &[
@@ -204,6 +220,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::CaptureScroll,
         module: Module::Screenshots,
         name: "Capture scrolling page",
+        hint: "One tall picture of a page",
         summary: "Select the part that scrolls, then scroll down slowly. It becomes one tall picture.",
         command: "seized-desktop shot scroll",
         keywords: &["screenshot", "long", "tall", "whole", "website", "chat"],
@@ -213,6 +230,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::EditPicture,
         module: Module::Screenshots,
         name: "Edit picture",
+        hint: "Draw on it or hide parts",
         summary: "Copy a picture or a picture file first. This opens it in the editor, to draw on it or redact it.",
         command: "seized-desktop edit",
         keywords: &[
@@ -225,6 +243,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::Catalogue,
         module: Module::Screenshots,
         name: "Screenshot catalogue",
+        hint: "All your screenshots",
         summary: "Every screenshot you saved, by label and month. Search for the text in a picture to find it.",
         command: "seized-desktop catalogue",
         keywords: &[
@@ -236,6 +255,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::CopyText,
         module: Module::Screen,
         name: "Copy text",
+        hint: "Read text from the screen",
         summary: "Reads the text in a part of the screen and copies it. Nothing leaves your computer.",
         command: "seized-desktop text",
         keywords: &["ocr", "read", "recognize", "words", "extract", "select"],
@@ -245,6 +265,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::ReadCode,
         module: Module::Screen,
         name: "Read QR code",
+        hint: "Get the link out of it",
         summary: "Copies the link or text in a QR code on your screen. It never opens a link by itself.",
         command: "seized-desktop qr",
         keywords: &["scan", "barcode", "link", "url", "qrcode"],
@@ -254,6 +275,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::PickColor,
         module: Module::Screen,
         name: "Pick color",
+        hint: "Copy any color you see",
         summary: "Magnifies the screen and copies the color you click, as HEX, RGB or HSL.",
         command: "seized-desktop color",
         keywords: &["colour", "eyedropper", "hex", "rgb", "magnifier", "loupe"],
@@ -263,6 +285,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::Ruler,
         module: Module::Screen,
         name: "Screen ruler",
+        hint: "Measure in pixels",
         summary: "Point at something to see its size in pixels, or drag around it. Click to copy.",
         command: "seized-desktop ruler",
         keywords: &["measure", "distance", "width", "height", "pixels", "size"],
@@ -272,6 +295,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::RecordRegion,
         module: Module::Video,
         name: "Record region",
+        hint: "Film part of the screen",
         summary: "Records part of the screen to MP4 or GIF. The same hotkey starts and stops it.",
         command: "seized-desktop record",
         keywords: &["video", "screencast", "mp4", "gif", "film"],
@@ -281,6 +305,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::EditVideo,
         module: Module::Video,
         name: "Video editor",
+        hint: "Cut, crop and share",
         summary: "Split a recording, leave parts out, crop and mute it. Saves it small enough for a chat, or as a GIF.",
         command: "seized-desktop video",
         keywords: &[
@@ -304,6 +329,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::ConvertPictures,
         module: Module::Files,
         name: "Convert pictures",
+        hint: "Resize or change the type",
         summary: "Makes many pictures smaller at once, or turns them into JPG, PNG or WebP. Leaves out hidden details.",
         command: "seized-desktop convert",
         keywords: &[
@@ -316,6 +342,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::SendFiles,
         module: Module::Files,
         name: "Send files",
+        hint: "To your phone, by Wi-Fi",
         summary: "Sends files to your phone over your own network, with the LocalSend app or a QR code. No account, no cloud.",
         command: "seized-desktop send",
         keywords: &[
@@ -334,6 +361,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::DiskSpace,
         module: Module::Files,
         name: "Disk space",
+        hint: "Find what takes up room",
         summary: "Finds large files and builds that can be made again. What you remove goes to the trash first.",
         command: "seized-desktop space",
         keywords: &[
@@ -345,6 +373,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::QuickNotes,
         module: Module::Write,
         name: "Quick notes",
+        hint: "Write something down",
         summary: "Opens ready to type and saves by itself. One click deletes a note, and undo brings it back.",
         command: "seized-desktop note",
         keywords: &["write", "memo", "sticky", "todo", "text"],
@@ -354,6 +383,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::Snippets,
         module: Module::Write,
         name: "Text snippets",
+        hint: "Text you use often",
         summary: "Keeps text you type often. Search, press Enter, and it is on your clipboard.",
         command: "seized-desktop snippet",
         keywords: &["template", "reply", "address", "paste", "canned", "phrase"],
@@ -363,6 +393,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::Emoji,
         module: Module::Write,
         name: "Emoji and symbols",
+        hint: "Find one by its name",
         summary: "Find an emoji, an arrow, a currency or another symbol by its name, and copy it.",
         command: "seized-desktop emoji",
         keywords: &[
@@ -381,6 +412,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::ClipboardHistory,
         module: Module::Write,
         name: "Clipboard history",
+        hint: "What you copied before",
         summary: "Finds back what you copied earlier. Off until you turn it on, and forgotten when you log out.",
         command: "seized-desktop clipboard",
         keywords: &["paste", "copied", "clips", "manager"],
@@ -390,6 +422,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::Timer,
         module: Module::Write,
         name: "Timer",
+        hint: "Remind me in 10 minutes",
         summary: "Type 10m tea or 14:30 call. The window closes, and a message rings when it is time.",
         command: "seized-desktop timer",
         keywords: &["alarm", "countdown", "remind", "reminder", "clock", "time"],
@@ -399,6 +432,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::Laser,
         module: Module::Assist,
         name: "Laser pointer",
+        hint: "Point at things on screen",
         summary: "A bright dot follows your pointer over everything, for presenting. Clicks still work. Again to turn it off.",
         command: "seized-desktop laser",
         keywords: &[
@@ -416,6 +450,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::SystemMonitor,
         module: Module::Assist,
         name: "System monitor",
+        hint: "What keeps it busy",
         summary: "Shows what keeps your computer busy, and stops a program that hangs. Can keep the screen on for an hour.",
         command: "seized-desktop monitor",
         keywords: &[
@@ -428,6 +463,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::Desktop,
         module: Module::Assist,
         name: "Your desktop",
+        hint: "Bar, wallpaper and colors",
         summary: "The bar, wallpaper, theme, accent, tiling and widgets, with a preview. Keeps whole setups by name.",
         command: "seized-desktop desktop",
         keywords: &[
@@ -450,6 +486,7 @@ pub const ALL: &[Tool] = &[
         id: ToolId::Settings,
         module: Module::Assist,
         name: "Settings",
+        hint: "Folders, sound and hotkeys",
         summary: "Folders, sound, languages and every hotkey in one place.",
         command: "seized-desktop settings",
         keywords: &["preferences", "options", "configure", "shortcut", "folder"],
@@ -505,6 +542,13 @@ mod tests {
             .collect();
         found.sort_by_key(|(score, _)| *score);
         found.into_iter().map(|(_, id)| id).collect()
+    }
+
+    #[test]
+    fn hints_fit_beside_a_name() {
+        for tool in ALL {
+            assert!(tool.hint.chars().count() <= 26, "{}", tool.hint);
+        }
     }
 
     #[test]

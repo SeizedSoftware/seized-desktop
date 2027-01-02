@@ -36,7 +36,7 @@ pub fn widgets(shell: &Shell, corner: Corner) -> Element<'_, Input> {
                 container::background(faded(PANEL, 0.78)).border(iced::Border {
                     color: faded(INK, 0.14),
                     width: 1.0,
-                    radius: 0.0.into(),
+                    radius: crate::theme::ROUND.into(),
                 })
             });
         container(card)

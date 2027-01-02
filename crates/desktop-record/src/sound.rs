@@ -26,18 +26,24 @@ const SLACK: u64 = RATE / 10;
 /// How GStreamer calls the raw sound here.
 pub const FORMAT: &str = "format=S16LE,rate=48000,channels=2";
 
-const ELEMENTS: [&str; 6] = [
+const ELEMENTS: [&str; 5] = [
     "pulsesrc",
     "audiomixer",
     "audioresample",
     "rawaudioparse",
-    "voaacenc",
     "aacparse",
 ];
 
 /// Whether this machine can record sound.
 pub fn can_record() -> bool {
-    ELEMENTS.iter().all(|element| crate::mp4::exists(element))
+    ELEMENTS.iter().all(|element| crate::mp4::exists(element)) && encoder().is_some()
+}
+
+/// What turns sound into AAC. Each family of Linux has another one: Ubuntu the
+/// first, Fedora and Arch the second.
+pub fn encoder() -> Option<&'static str> {
+    const ENCODERS: [&str; 3] = ["voaacenc", "fdkaacenc", "avenc_aac"];
+    ENCODERS.into_iter().find(|one| crate::mp4::exists(one))
 }
 
 /// Where the picture is, so the sound can keep up with it.

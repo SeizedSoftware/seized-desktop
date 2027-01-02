@@ -19,6 +19,7 @@ mod meters;
 mod notes;
 mod ocr;
 mod output;
+mod packages;
 mod private;
 mod qr;
 mod recall;

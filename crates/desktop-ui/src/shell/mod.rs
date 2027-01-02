@@ -2,7 +2,6 @@
 //! menu, all in one program that stays. It draws and decides; the caller's
 //! [`Host`] acts.
 
-mod icons;
 mod state;
 mod surface;
 mod view;
@@ -17,7 +16,7 @@ use std::{
 };
 
 use desktop_core::{
-    ShellConfig, ToolId, desktop::Monitor, hotkey::HotkeyStore, search::App, shell::Look,
+    ShellConfig, ToolId, desk::WindowAction, hotkey::HotkeyStore, search::App, shell::Look,
 };
 use iced::{
     Element, Subscription, Task, event,
@@ -39,7 +38,7 @@ use self::{
     surface::{Spec, Surface},
 };
 use crate::{
-    menu::{self, Picked, Session},
+    menu::{self, Content, Picked, Session},
     theme,
 };
 
@@ -49,9 +48,10 @@ pub struct ShellError(#[from] iced_layershell::Error);
 
 /// What the menu needs each time it opens.
 pub struct MenuContent {
-    pub monitors: Vec<Monitor>,
     pub hotkeys: Box<dyn HotkeyStore>,
     pub apps: Vec<App>,
+    /// Pixels of the screen for each one of ours.
+    pub scale: f32,
 }
 
 /// What came on the screen.
@@ -232,20 +232,30 @@ impl Windows {
         if self.shell.is_menu_open() && !was_open && !self.host.claim_screen() && !waited {
             self.shell.close_menu();
         }
+        if let Some(menu) = &mut self.menu {
+            menu.tell(&self.shell.clock);
+        }
         if self.shell.has_menu() {
             if self.menu.is_none() {
                 self.menu_drawn.set(false);
                 self.menu_told = false;
                 let MenuContent {
-                    monitors,
                     hotkeys,
                     apps,
+                    scale,
                 } = self.host.menu();
+                let content = Content {
+                    windows: self.shell.open_windows(),
+                    apps,
+                    kept: self.shell.config.bar.pinned.clone(),
+                    icons: self.shell.icons(),
+                    clock: self.shell.clock.clone(),
+                    scale,
+                };
                 self.menu = Some(Session::new(
                     self.shell.config.clone(),
-                    monitors,
                     hotkeys,
-                    apps,
+                    content,
                     start_at,
                 ));
             }
@@ -294,9 +304,13 @@ impl Windows {
                 let gone = self.fit_screens();
                 // For the tool, which would not start otherwise.
                 self.host.free_screen();
-                self.host.act(Order::Start {
-                    picked,
-                    from_menu: true,
+                self.host.act(match picked {
+                    Picked::Window(id) => Order::Window(id, WindowAction::Activate),
+                    Picked::Leave(how) => Order::Leave(how),
+                    picked => Order::Start {
+                        picked,
+                        from_menu: true,
+                    },
                 });
                 return gone;
             }

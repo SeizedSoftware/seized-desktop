@@ -8,7 +8,7 @@
 mod theme;
 mod wear;
 
-pub use self::wear::{Commands, WearError, wear};
+pub use self::wear::{Commands, WearError, shortcuts, wear};
 
 use std::{
     env, fs, io,

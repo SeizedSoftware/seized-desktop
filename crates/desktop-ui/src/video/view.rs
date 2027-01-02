@@ -1,8 +1,6 @@
 //! Draws the video editor: the picture, the timeline, the parts and what to
 //! write.
 
-use std::time::Duration;
-
 use iced::{
     Alignment::Center,
     ContentFit, Element,
@@ -20,48 +18,35 @@ use super::{
 };
 use crate::{
     theme::{BOLD, INK, MUTED, faded, signal, size, styles},
-    widgets::{
-        motion,
-        panel::{framed_open, hint, rule, vertical_rule},
-    },
+    widgets::panel::{framed, hint, rule, vertical_rule},
 };
 
 /// How many pictures the timeline has.
 const PICTURES: u16 = 18;
 
 pub fn view(editor: &Editor) -> Element<'_, Input> {
-    let opened = editor.since_opened();
-    // Windows open without movement; see `motion`.
-    let enter = |_order: u32| motion::progress(opened, Duration::ZERO, Duration::ZERO);
-    let stage = column![
-        motion::reveal(picture(editor), enter(0)),
-        motion::reveal(transport(editor), enter(1)),
-        motion::reveal(timeline(editor), enter(2)),
-    ]
-    .spacing(14)
-    .padding(Padding::from([18, 28]));
+    let stage = column![picture(editor), transport(editor), timeline(editor),]
+        .spacing(14)
+        .padding(Padding::from([18, 28]));
     let panel = column![
         top(editor),
         rule(),
         row![
             container(stage).width(FillPortion(3)).height(Fill),
             vertical_rule(),
-            motion::reveal(side(editor), enter(3)),
+            side(editor),
         ]
         .height(Fill),
         rule(),
         footer(editor),
     ];
-    framed_open(panel, opened, Input::Close)
+    framed(panel, Input::Close)
 }
 
 fn top(editor: &Editor) -> Element<'_, Input> {
     let brand = column![
-        text("SEIZED DESKTOP")
-            .font(BOLD)
-            .size(size::ITEM)
-            .color(signal()),
-        text("VIDEO EDITOR").size(size::SMALL).color(MUTED),
+        text("Seized Desktop").font(BOLD).size(size::ITEM),
+        text("Video editor").size(size::SMALL).color(MUTED),
     ]
     .spacing(2)
     .width(Fixed(170.0));

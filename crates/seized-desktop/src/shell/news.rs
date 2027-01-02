@@ -32,7 +32,14 @@ use jiff::Zoned;
 
 use super::icons::Icons;
 use crate::{
-    apps, commands::desktop, error::Error, meters::Load, notes::Folder, sync, timers::Timers,
+    apps,
+    commands::{ADOPT_COMMAND, desktop},
+    error::Error,
+    helper,
+    meters::Load,
+    notes::Folder,
+    sync,
+    timers::Timers,
 };
 
 /// Between two looks at how the computer is doing.
@@ -280,6 +287,11 @@ fn every_second(mut config: ShellConfig, tell: Sender<News>) {
         let mut notes = Vec::new();
         let mut reads_notes = 0u32;
         match_cosmic(&config);
+        // In a program of its own, as it may have something to say.
+        match helper::command(&[ADOPT_COMMAND]).and_then(|mut command| command.spawn()) {
+            Ok(child) => helper::forget(child),
+            Err(problem) => eprintln!("seized-desktop: {problem}"),
+        }
         loop {
             let mut news = Vec::new();
             if config_changed() != changed {

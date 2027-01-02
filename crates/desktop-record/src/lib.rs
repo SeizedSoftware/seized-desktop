@@ -54,7 +54,7 @@ impl Format {
 #[derive(Debug, thiserror::Error)]
 pub enum RecordError {
     #[error(
-        "recording MP4 needs GStreamer; install gstreamer1.0-tools and gstreamer1.0-plugins-bad, or record a GIF"
+        "recording MP4 needs GStreamer with its plugins; `seized-desktop install` offers them, or record a GIF"
     )]
     NoGStreamer,
     #[error("could not start GStreamer")]

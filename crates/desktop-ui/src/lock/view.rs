@@ -9,8 +9,8 @@ use iced::{
 
 use super::state::Locked;
 use crate::{
-    theme::{BOLD, INK, MUTED, PANEL, PENDING, faded, signal, size},
-    widgets::{motion::Field, panel::hint},
+    theme::{BOLD, INK, MUTED, PANEL, PENDING, ROUNDER, faded, signal, size},
+    widgets::{motion::Floor, panel::hint},
 };
 
 /// How many dots fit on the line.
@@ -25,7 +25,7 @@ pub fn view<Message: 'static>(locked: &Locked) -> Element<'_, Message> {
             .into(),
         None => space().into(),
     };
-    let shade = container(canvas(Field).width(Fill).height(Fill))
+    let shade = container(canvas(Floor).width(Fill).height(Fill))
         .style(|_: &Theme| container::background(faded(PANEL, 0.62)));
     stack![
         container(picture)
@@ -74,12 +74,11 @@ fn login<Message: 'static>(locked: &Locked) -> Element<'_, Message> {
     } else if count == 0 {
         text("Password").size(size::BODY).color(MUTED).into()
     } else {
-        // Squares, as everything here has corners.
         let dot = |_| {
             container(space())
                 .width(9)
                 .height(9)
-                .style(|_: &Theme| container::background(INK))
+                .style(|_: &Theme| container::background(INK).border(iced::border::rounded(5)))
                 .into()
         };
         row((0..count.min(DOTS)).map(dot)).spacing(7).into()
@@ -89,11 +88,13 @@ fn login<Message: 'static>(locked: &Locked) -> Element<'_, Message> {
         .center_x(460)
         .center_y(58)
         .style(move |_: &Theme| container::Style {
-            border: iced::border::width(1.5).color(if is_wrong || count > 0 {
-                signal()
-            } else {
-                faded(INK, 0.3)
-            }),
+            border: iced::border::rounded(ROUNDER)
+                .width(1.5)
+                .color(if is_wrong || count > 0 {
+                    signal()
+                } else {
+                    faded(INK, 0.3)
+                }),
             ..container::background(faded(PANEL, 0.82))
         });
     let shift = locked.shake(Instant::now());

@@ -5,11 +5,13 @@
 
 pub mod catalogue;
 pub mod convert;
+mod covers;
 pub mod desktop;
 pub mod editor;
 pub mod emoji;
 pub mod eyedropper;
 pub mod history;
+mod icons;
 pub mod laser;
 pub mod lock;
 pub mod menu;

@@ -16,7 +16,7 @@ use crate::{
 pub fn view(welcome: &Welcome) -> Element<'_, Input> {
     let total = welcome.checks.len();
     let intro = column![
-        text("WELCOME").font(BOLD).size(size::SMALL).color(signal()),
+        text("Welcome").font(BOLD).size(size::SMALL).color(signal()),
         text("Your toolbox is ready.").font(BOLD).size(40),
         text(
             "Seized Desktop replaces the small programs you reach for every day: screenshots, recording, \
@@ -30,7 +30,7 @@ pub fn view(welcome: &Welcome) -> Element<'_, Input> {
 
     let hotkey: Element<_> = match (&welcome.hotkey, welcome.can_bind) {
         (Some(hotkey), _) => column![
-            text("OPEN SEIZED DESKTOP WITH")
+            text("Open Seized Desktop with")
                 .font(BOLD)
                 .size(size::SMALL)
                 .color(MUTED),
@@ -39,7 +39,7 @@ pub fn view(welcome: &Welcome) -> Element<'_, Input> {
         .spacing(8)
         .into(),
         (None, true) => column![
-            text("OPEN SEIZED DESKTOP WITH ONE KEY")
+            text("Open Seized Desktop with one key")
                 .font(BOLD)
                 .size(size::SMALL)
                 .color(MUTED),
@@ -49,7 +49,7 @@ pub fn view(welcome: &Welcome) -> Element<'_, Input> {
         .spacing(12)
         .into(),
         (None, false) => column![
-            text("OPEN SEIZED DESKTOP WITH ONE KEY")
+            text("Open Seized Desktop with one key")
                 .font(BOLD)
                 .size(size::SMALL)
                 .color(MUTED),
@@ -82,10 +82,10 @@ pub fn view(welcome: &Welcome) -> Element<'_, Input> {
         .checks
         .iter()
         .fold(column![].spacing(10), |list, check| {
-            list.push(row_of(check))
+            list.push(row_of(welcome, check))
         });
     let right = column![
-        text("WHAT THIS COMPUTER HAS")
+        text("What this computer has")
             .font(BOLD)
             .size(size::SMALL)
             .color(MUTED),
@@ -134,7 +134,7 @@ fn action(label: &str, choice: Choice) -> Element<'_, Input> {
         .into()
 }
 
-fn row_of(check: &Check) -> Element<'_, Input> {
+fn row_of<'a>(welcome: &Welcome, check: &'a Check) -> Element<'a, Input> {
     let (mark, color) = if check.present {
         ("✓", INK)
     } else {
@@ -153,7 +153,8 @@ fn row_of(check: &Check) -> Element<'_, Input> {
     .spacing(6);
     if !check.present {
         words = words.push(text(&check.adds).size(size::SMALL).color(MUTED));
-        if let Some(install) = &check.install {
+        let packages: Vec<_> = check.packages.iter().collect();
+        if let Some(install) = welcome.install(&packages) {
             words = words.push(text(install).size(size::SMALL).color(faded(INK, 0.6)));
         }
     }

@@ -11,6 +11,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use desktop_core::ShellConfig;
 use desktop_shell::cosmic::{Cosmic, PANELS};
 use rustix::process::{Pid, Signal, kill_process};
 use signal_hook::{
@@ -21,6 +22,7 @@ use signal_hook::{
 use super::SHELL;
 use crate::{
     autostart,
+    commands::desktop,
     control::{self, Listener},
     error::Error,
     helper, meters,
@@ -56,10 +58,14 @@ pub fn is_running() -> bool {
     matches!(Lock::claim(WATCH), Ok(None))
 }
 
-/// Starts it in the background, and waits until the bar is there.
+/// Starts it in the background, and waits until the bar is there. The bar of
+/// another copy makes way for it.
 pub fn start() -> Result<(), Error> {
     if is_running() {
-        return Ok(());
+        if !helper::is_of_another(&[WATCH_COMMAND]).map_err(Error::Shell)? {
+            return Ok(());
+        }
+        stop()?;
     }
     helper::start(&[WATCH_COMMAND]).map_err(Error::Shell)?;
     for _ in 0..200 {
@@ -209,13 +215,20 @@ pub fn panel(shown: bool) -> Result<(), Error> {
         if was_away {
             notices_back();
         }
-        autostart::PANEL.disable().map_err(Error::Autostart)
+        autostart::PANEL.disable().map_err(Error::Autostart)?;
     } else {
         autostart::PANEL
             .enable(PANEL_COMMAND)
             .map_err(Error::Autostart)?;
-        cosmic.set(PANELS, "[]").map_err(Error::Cosmic)
+        cosmic.set(PANELS, "[]").map_err(Error::Cosmic)?;
     }
+    // Last, as the launcher belongs to whichever bar is there now. A bar with
+    // the wrong launcher is better than none, so this does not fail the rest.
+    let config = ShellConfig::load().unwrap_or_default();
+    if let Err(problem) = desktop::follow_shortcuts(&config) {
+        eprintln!("seized-desktop: {problem}");
+    }
+    Ok(())
 }
 
 /// COSMIC's own notices do not come back by themselves after ours took their

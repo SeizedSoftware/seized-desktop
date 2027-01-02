@@ -215,6 +215,7 @@ fn segments<'a>(at: usize, choices: Vec<&'static str>, now: Option<usize>) -> El
                     .into(),
                 ),
                 text_color: if is_taken { PANEL } else { MUTED },
+                border: iced::border::rounded(5),
                 ..button::Style::default()
             }
         })
@@ -239,7 +240,7 @@ fn action<'a>(name: &'a str, input: Input, is_strong: bool) -> Element<'a, Input
                 border: iced::Border {
                     color: faded(color, 0.6),
                     width: 1.0,
-                    radius: 0.0.into(),
+                    radius: crate::theme::ROUND.into(),
                 },
                 ..button::Style::default()
             }
@@ -345,7 +346,7 @@ fn preview(page: &Page) -> Element<'_, Input> {
     };
     column![
         row![
-            text("PREVIEW").size(size::SMALL).font(BOLD),
+            text("Preview").size(size::SMALL).font(BOLD),
             space::horizontal(),
             text("as you change it").size(size::SMALL).color(MUTED),
         ],
@@ -378,7 +379,7 @@ fn words(row: &Row) -> (String, &'static str) {
         Row::Accent => ("Accent", "What is selected or live"),
         Row::CosmicAccent => ("Accent in COSMIC too", "For the theme that is in use"),
         Row::Tiles => ("Windows", "On every workspace"),
-        Row::SuperKey => ("Super opens the home", "Instead of COSMIC's launcher"),
+        Row::SuperKey => ("Super opens the home", "While our bar is on"),
         Row::Lock => ("Our lock screen", "When you lock the screen yourself"),
         Row::Motion => ("Movement", "Off shows everything at once"),
         Row::Density => ("Density", "How much room the home takes"),
@@ -394,7 +395,7 @@ fn words(row: &Row) -> (String, &'static str) {
         Row::Setup(name) => return (name.clone(), ""),
         Row::PutBack => (
             "COSMIC as it was",
-            "Theme, accent, wallpaper, tiling and Super",
+            "Theme, accent, wallpaper, tiling and lock",
         ),
     };
     (name.to_owned(), about)

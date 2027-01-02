@@ -22,6 +22,7 @@ use crate::{
 
 /// Names the helper's lock and its socket.
 const HELPER: &str = "seized-desktop-clipboard";
+const WATCH: [&str; 2] = ["clipboard", "watch"];
 
 /// Opens the history, and copies what the user picks. While the history is off,
 /// it offers to turn it on.
@@ -71,9 +72,24 @@ pub fn is_on() -> bool {
 
 pub fn turn_on() -> Result<(), Error> {
     autostart::CLIPBOARD
-        .enable("clipboard watch")
+        .enable(&WATCH.join(" "))
         .map_err(Error::Autostart)?;
     start_helper()
+}
+
+/// Takes the history over from another copy of this program, when one keeps it.
+/// Its helper goes on until somebody stops it, also after an update.
+pub fn adopt() -> Result<bool, Error> {
+    let is_of_another = autostart::CLIPBOARD
+        .is_of_another(&WATCH.join(" "))
+        .map_err(Error::Autostart)?;
+    let runs_another = is_on() && helper::is_of_another(&WATCH).map_err(Error::ClipboardHelper)?;
+    if !is_of_another && !runs_another {
+        return Ok(false);
+    }
+    stop_helper()?;
+    turn_on()?;
+    Ok(true)
 }
 
 /// Also forgets everything.
@@ -100,7 +116,7 @@ fn watch() -> Result<(), Error> {
 
 /// Does nothing when it runs already: the second one ends by itself.
 fn start_helper() -> Result<(), Error> {
-    helper::start(&["clipboard", "watch"]).map_err(Error::ClipboardHelper)
+    helper::start(&WATCH).map_err(Error::ClipboardHelper)
 }
 
 fn stop_helper() -> Result<(), Error> {

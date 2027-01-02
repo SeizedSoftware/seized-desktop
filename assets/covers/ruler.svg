@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+<g transform="rotate(-24 320 190)">
+<rect x="96" y="146" width="470" height="112" rx="14" fill="#000" opacity=".22"/>
+<rect x="86" y="130" width="470" height="112" rx="14" fill="#ffd34d"/>
+<rect x="86" y="206" width="470" height="36" rx="14" fill="#f2a922"/>
+<rect x="106" y="130" width="5" height="50" fill="#6b3f05"/>
+<rect x="121" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="136" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="151" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="166" y="130" width="5" height="50" fill="#6b3f05"/>
+<rect x="181" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="196" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="211" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="226" y="130" width="5" height="50" fill="#6b3f05"/>
+<rect x="241" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="256" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="271" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="286" y="130" width="5" height="50" fill="#6b3f05"/>
+<rect x="301" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="316" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="331" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="346" y="130" width="5" height="50" fill="#6b3f05"/>
+<rect x="361" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="376" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="391" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="406" y="130" width="5" height="50" fill="#6b3f05"/>
+<rect x="421" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="436" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="451" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="466" y="130" width="5" height="50" fill="#6b3f05"/>
+<rect x="481" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="496" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="511" y="130" width="5" height="26" fill="#6b3f05"/>
+<rect x="526" y="130" width="5" height="50" fill="#6b3f05"/>
+</g>
+<path d="M120 330h390M120 314v32M510 314v32" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+</svg>

@@ -20,7 +20,8 @@ panel goes only when our bar is on the screen. After two crashes in a row, COSMI
 
 **COSMIC's settings.** The wallpaper, the theme, the accent, tiling and two shortcuts can follow the user's setup. Before
 the first change of a setting, what the user had is kept in `~/.local/state/seized-desktop/cosmic`. What a setup no longer
-says is put back from there. In the file with shortcuts only our own lines change.
+says is put back from there. In the file with shortcuts only our own lines change. The Super key goes together with the
+panel: it opens the home while our bar is there, and COSMIC's launcher when COSMIC's panel is.
 
 **Arranging.** All of it is in one file, `~/.config/seized-desktop/shell.toml`, so a setup can be kept under a name or go
 to another computer.

@@ -12,17 +12,15 @@ use desktop_core::{
         self, AccessPoint, Clock, DEFAULT_ACTION, Desk, Gone, Leave, Network, Notice, Program,
         TrayEntry, TrayItem, Urgency, Vitals, Window, WindowAction,
     },
+    search::Open,
     shell::{Corner, Edge, Part, Screens, WidgetKind},
     timer::Timer,
 };
 use iced::Point;
 use iced_layershell::reexport::{Anchor, KeyboardInteractivity, Layer};
 
-use super::{
-    icons::Picture,
-    surface::{Spec, Surface, along, corner, margin_from},
-};
-use crate::{menu::Picked, widgets::motion::Spring};
+use super::surface::{Spec, Surface, along, corner, margin_from};
+use crate::{icons::Picture, menu::Picked, widgets::motion::Spring};
 
 /// How long a notice shows when its program does not say.
 const READ: Duration = Duration::from_secs(6);
@@ -542,8 +540,9 @@ impl Shell {
                     self.menu = MenuState::Behind;
                 }
             }
+            // Also from a tool that ended before it had a window.
             News::ForgetMenu => {
-                if self.menu == MenuState::Behind {
+                if matches!(self.menu, MenuState::Behind | MenuState::Leaving(_)) {
                     self.menu = MenuState::Closed;
                 }
             }
@@ -705,6 +704,33 @@ impl Shell {
 
     pub fn program(&self, app: &str) -> Option<&Program> {
         desk::program(&self.programs, app)
+    }
+
+    /// As the menu lists them.
+    pub fn open_windows(&self) -> Vec<Open> {
+        let windows = self.desk.windows.iter();
+        windows
+            .map(|window| {
+                let program = self.program(&window.app);
+                let app = program.map_or(&window.app, |program| &program.name).clone();
+                let has_title = !window.title.trim().is_empty();
+                let title = if has_title { &window.title } else { &app }.clone();
+                Open {
+                    id: window.id,
+                    title,
+                    app,
+                    program: program.map_or_else(String::new, |program| program.id.clone()),
+                }
+            })
+            .collect()
+    }
+
+    /// The pictures of all programs, by id.
+    pub fn icons(&self) -> HashMap<String, desk::Icon> {
+        let programs = self.programs.iter();
+        programs
+            .map(|program| (program.id.clone(), program.icon.clone()))
+            .collect()
     }
 
     pub fn program_by_id(&self, id: &str) -> Option<&Program> {
@@ -1203,6 +1229,9 @@ mod tests {
         let later = now + COVERED;
         shell.update(Input::Tick(later), later);
         assert!(!shell.has_menu());
+        shell.leave_menu(now);
+        shell.update(Input::News(News::ForgetMenu), now);
+        assert!(!shell.has_menu(), "the tool failed before it had a window");
         // A tool that never shows a window does not keep the menu open.
         shell.leave_menu(now);
         let later = now + PATIENCE;

@@ -1,7 +1,7 @@
 //! The shell that stays: brings the window the news from the system, and does
 //! what the user asks of it.
 
-mod icons;
+pub mod icons;
 pub mod news;
 pub mod watch;
 
@@ -17,7 +17,6 @@ use std::{
     time::Duration,
 };
 
-use desktop_capture::Capturer;
 use desktop_core::{
     ShellConfig, ToolId,
     desk::Leave,
@@ -175,9 +174,9 @@ impl shell::Host for Host {
 
     fn menu(&mut self) -> MenuContent {
         MenuContent {
-            monitors: Capturer::connect().map_or_else(|_| Vec::new(), |one| one.monitors()),
             hotkeys: hotkey::store(),
             apps: menu::listed(&apps::installed()),
+            scale: menu::scale(),
         }
     }
 
@@ -290,12 +289,7 @@ fn act(
         }
         Order::Save(config) => config.save().map_err(|error| error.to_string())?,
         Order::Start { picked, from_menu } => start(picked, from_menu).map_err(text)?,
-        Order::Leave(Leave::Lock) if ShellConfig::load().is_ok_and(|one| one.desktop.lock) => {
-            own(&[lock::LOCK_COMMAND])
-                .map_err(Error::LockScreen)
-                .map_err(text)?;
-        }
-        Order::Leave(how) => power::leave(how)?,
+        Order::Leave(how) => leave(how).map_err(text)?,
     }
     Ok(())
 }
@@ -309,11 +303,22 @@ fn start(picked: Picked, from_menu: bool) -> Result<(), Error> {
             Some(slug) => own(&["tool", slug]).map_err(Error::OpenApp),
             None => apps::start(&apps::installed(), &id).map_err(Error::OpenApp),
         },
+        Picked::Leave(how) => leave(how),
+        // Comes as an order for the window itself.
+        Picked::Window(_) => Ok(()),
         Picked::Answer(answer) => {
             clipboard::copy_text(&answer)?;
             own(&["say", &format!("Copied {answer}")]).map_err(Error::OpenApp)
         }
     }
+}
+
+/// Lock, sleep or end the session. Locking is ours when the user chose that.
+pub fn leave(how: Leave) -> Result<(), Error> {
+    if how == Leave::Lock && ShellConfig::load().is_ok_and(|one| one.desktop.lock) {
+        return own(&[lock::LOCK_COMMAND]).map_err(Error::LockScreen);
+    }
+    power::leave(how).map_err(Error::Said)
 }
 
 fn start_tool(id: ToolId, from_menu: bool) -> std::io::Result<()> {

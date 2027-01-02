@@ -1,12 +1,16 @@
 //! The toolbox: a full-screen overlay to find and start a tool.
 
+mod pages;
 mod state;
 mod view;
+mod wall;
 
 use std::sync::{Arc, Mutex, PoisonError};
 
 use desktop_core::{
-    ShellConfig, Target, ToolId, desktop::Monitor, hotkey::HotkeyStore, search::App,
+    ShellConfig, Target, ToolId,
+    desk::{Clock, Leave},
+    hotkey::HotkeyStore,
 };
 use iced::{
     Element, Subscription, Task, event, time,
@@ -14,6 +18,7 @@ use iced::{
 };
 use iced_layershell::{application, to_layer_message};
 
+pub use self::state::Content;
 use self::state::{Effect, FRAME, Menu};
 pub(crate) use self::{state::Input, view::PROMPT};
 use crate::theme;
@@ -26,10 +31,14 @@ pub struct MenuError(#[from] iced_layershell::Error);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Picked {
     Tool(ToolId),
+    /// An open window, by its id.
+    Window(u64),
     /// By its id.
     App(String),
     /// The answer to a sum, to copy.
     Answer(String),
+    /// Lock, sleep or end the session.
+    Leave(Leave),
 }
 
 /// What the window around the menu has to do.
@@ -53,13 +62,12 @@ pub(crate) struct Session {
 impl Session {
     pub fn new(
         config: ShellConfig,
-        monitors: Vec<Monitor>,
         hotkeys: Box<dyn HotkeyStore>,
-        apps: Vec<App>,
+        content: Content,
         start_at: Option<ToolId>,
     ) -> Self {
         let assigned = Target::all().filter_map(|target| Some((target, hotkeys.get(target)?)));
-        let mut menu = Menu::new(config, monitors, assigned.collect(), apps);
+        let mut menu = Menu::new(config, assigned.collect(), content);
         if let Some(tool) = start_at {
             menu.start_at(tool);
         }
@@ -92,6 +100,13 @@ impl Session {
         }
     }
 
+    /// The time, when that may have changed.
+    pub fn tell(&mut self, clock: &Clock) {
+        if self.menu.clock != *clock {
+            self.menu.clock.clone_from(clock);
+        }
+    }
+
     pub fn view(&self) -> Element<'_, Input> {
         view::view(&self.menu)
     }
@@ -115,14 +130,13 @@ enum Message {
 pub fn open(
     config: ShellConfig,
     save: impl Fn(&ShellConfig) + 'static,
-    monitors: Vec<Monitor>,
     hotkeys: Box<dyn HotkeyStore>,
-    apps: Vec<App>,
+    content: Content,
     start_at: Option<ToolId>,
 ) -> Result<Option<Picked>, MenuError> {
     let choice = Arc::new(Mutex::new(None));
     let chosen = Arc::clone(&choice);
-    let session = Session::new(config, monitors, hotkeys, apps, start_at);
+    let session = Session::new(config, hotkeys, content, start_at);
     // The window code calls this once, but cannot promise it.
     let session = Mutex::new(Some(session));
     application(

@@ -8,9 +8,21 @@ What changed in each version. Versions before 0.21.0 were not public.
   widgets. COSMIC's come back when you turn it off, or when ours fails.
 - Your desktop: one page to arrange the bar, the wallpaper, the theme, the accent and the widgets, with a preview and undo.
   Keep an arrangement as a setup and switch between them.
+- The Super key opens the home while the bar is on, and its search finds your open windows. COSMIC's launcher can keep the
+  key.
+- Two copies on one computer no longer mix: the one that shows the bar, or that you install, takes over your hotkeys,
+  the clipboard history and the start at login, and says so.
+- A new home: large covers for tools, open windows and programs, in several sizes, with a page for every section and the
+  background in the colors of the selected cover. Arrow keys, mouse wheel and touchpad move through it.
+- Friendlier windows: a normal typeface, round corners, and larger words on a large screen.
+- Lock, sleep, log out, restart and power off from the home: at the bottom, or by typing `sleep` or `poweroff`.
+- The home also opens where screenshots do not work.
 - Arrange the home: pin, move and hide tools with Ctrl+E.
 - Sync notes, snippets, your own tools and setups through a folder of your choice.
 - A lock screen, `seized-desktop lock`, and "Seized Desktop" as a choice on the login screen.
+- One file to install with, for every Linux: `sh seized-desktop-*.run`. `seized-desktop uninstall` takes it off again.
+- Settings that another version wrote no longer stop a tool.
+- Recordings have sound on Fedora and Arch too, and the welcome screen names the packages of your own Linux.
 - Building needs `libpam0g-dev`.
 - Laser pointer: a bright dot with a short fading trail follows your pointer over every window, for presenting.
   Clicks still reach the window under it. On the main screen or every screen, in four colours and three sizes, set in

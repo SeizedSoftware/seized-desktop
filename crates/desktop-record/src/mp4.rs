@@ -198,10 +198,14 @@ pub fn add_sound(path: &Path, sound: File) -> Result<(), RecordError> {
     let mut unfinished = OsString::from(".");
     unfinished.push(path.file_name().unwrap_or_default());
     let unfinished = path.with_file_name(unfinished);
-    let text = "-q filesrc name=picture ! qtdemux ! h264parse ! queue ! mux. \
+    let encoder = crate::sound::encoder()
+        .ok_or_else(|| RecordError::AddSound("GStreamer cannot make AAC".into()))?;
+    let text = format!(
+        "-q filesrc name=picture ! qtdemux ! h264parse ! queue ! mux. \
          fdsrc fd=0 ! rawaudioparse use-sink-caps=false format=pcm pcm-format=s16le \
-         sample-rate=48000 num-channels=2 ! audioconvert ! voaacenc bitrate=160000 ! aacparse \
-         ! queue ! mux. mp4mux name=mux faststart=true ! filesink";
+         sample-rate=48000 num-channels=2 ! audioconvert ! {encoder} bitrate=160000 ! aacparse \
+         ! queue ! mux. mp4mux name=mux faststart=true ! filesink"
+    );
     let location = |path: &Path| {
         let mut location = OsString::from("location=");
         location.push(path);

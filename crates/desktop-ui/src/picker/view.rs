@@ -11,6 +11,7 @@ use iced::{
 
 use super::state::{Input, Picker};
 use crate::{
+    icons::{Glyph, glyph},
     theme::{BOLD, FONT, INK, MUTED, signal, size, styles},
     widgets::panel::{framed, header, hint, rule, vertical_rule},
 };
@@ -25,14 +26,11 @@ pub fn view(picker: &Picker) -> Element<'_, Input> {
         .size(size::PROMPT)
         .padding(0)
         .style(styles::prompt);
-    let prompt = row![
-        text(">").font(BOLD).size(size::PROMPT).color(signal()),
-        field
-    ]
-    .spacing(16)
-    .align_y(Center)
-    .height(76)
-    .padding([0, 28]);
+    let prompt = row![glyph(Glyph::Search, 24.0, MUTED), field]
+        .spacing(16)
+        .align_y(Center)
+        .height(76)
+        .padding([0, 28]);
     let panel = column![
         header(),
         prompt,
