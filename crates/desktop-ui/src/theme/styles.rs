@@ -5,7 +5,7 @@ use iced::{
     widget::{button, container, text_editor, text_input},
 };
 
-use super::{INK, MUTED, PANEL, faded, signal};
+use super::{INK, MUTED, PANEL, ROUND, ROUNDER, faded, signal};
 
 /// Around a picture in a catalogue.
 pub fn tile(chosen: bool, marked: bool) -> impl Fn(&Theme) -> container::Style {
@@ -28,22 +28,17 @@ pub fn badge(_: &Theme) -> container::Style {
     container::background(signal()).border(Border {
         color: PANEL,
         width: 2.0,
-        radius: 0.0.into(),
+        radius: ROUND.into(),
     })
 }
 
-/// Dims the desktop behind a window.
-pub fn backdrop(_: &Theme) -> container::Style {
-    container::background(faded(Color::BLACK, 0.62))
-}
-
 pub fn panel(_: &Theme) -> container::Style {
-    container::background(PANEL).border(hairline())
+    container::background(PANEL)
 }
 
 /// The recessed screen that drawings appear on.
 pub fn screen(_: &Theme) -> container::Style {
-    container::background(faded(Color::BLACK, 0.45)).border(hairline())
+    container::background(faded(Color::BLACK, 0.28)).border(iced::border::rounded(ROUNDER))
 }
 
 pub fn rule(_: &Theme) -> container::Style {
@@ -58,6 +53,7 @@ pub fn marker(selected: bool) -> impl Fn(&Theme) -> container::Style {
         } else {
             Color::TRANSPARENT
         })
+        .border(iced::border::rounded(2))
     }
 }
 
@@ -65,6 +61,7 @@ pub fn row(selected: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
     move |_, _| button::Style {
         background: selected.then(|| Background::Color(faded(INK, 0.08))),
         text_color: INK,
+        border: iced::border::rounded(ROUND),
         ..button::Style::default()
     }
 }
@@ -78,6 +75,7 @@ pub fn run_button(_: &Theme, status: button::Status) -> button::Style {
     button::Style {
         background: Some(Background::Color(background)),
         text_color,
+        border: iced::border::rounded(ROUND),
         ..button::Style::default()
     }
 }
@@ -109,7 +107,7 @@ pub fn tool(selected: bool) -> impl Fn(&Theme, button::Status) -> button::Style 
                     Color::TRANSPARENT
                 },
                 width: 1.0,
-                radius: 0.0.into(),
+                radius: ROUND.into(),
             },
             ..button::Style::default()
         }
@@ -123,7 +121,7 @@ pub fn swatch(color: Color, selected: bool) -> impl Fn(&Theme, button::Status) -
         border: Border {
             color: if selected { INK } else { faded(INK, 0.25) },
             width: if selected { 3.0 } else { 1.0 },
-            radius: 0.0.into(),
+            radius: ROUND.into(),
         },
         ..button::Style::default()
     }
@@ -158,7 +156,7 @@ pub fn prompt(_: &Theme, _: text_input::Status) -> text_input::Style {
 /// A field in a row.
 pub fn field(theme: &Theme, status: text_input::Status) -> text_input::Style {
     text_input::Style {
-        background: Background::Color(faded(Color::BLACK, 0.45)),
+        background: Background::Color(faded(Color::BLACK, 0.28)),
         border: Border {
             color: signal(),
             ..hairline()
@@ -167,16 +165,24 @@ pub fn field(theme: &Theme, status: text_input::Status) -> text_input::Style {
     }
 }
 
+/// What the part of a switch moves in.
+pub fn groove(_: &Theme) -> container::Style {
+    container::background(faded(INK, 0.1)).border(iced::border::rounded(11))
+}
+
 /// The part of a switch that moves.
 pub fn knob(on: bool) -> impl Fn(&Theme) -> container::Style {
-    move |_| container::background(if on { signal() } else { faded(INK, 0.35) })
+    move |_| {
+        container::background(if on { signal() } else { faded(INK, 0.35) })
+            .border(iced::border::rounded(ROUND))
+    }
 }
 
 fn hairline() -> Border {
     Border {
         color: faded(INK, 0.16),
         width: 1.0,
-        radius: 0.0.into(),
+        radius: ROUND.into(),
     }
 }
 
@@ -191,6 +197,7 @@ pub fn quiet(_: &Theme, status: button::Status) -> button::Style {
     button::Style {
         background: hovered.then_some(Background::Color(signal())),
         text_color: if hovered { PANEL } else { MUTED },
+        border: iced::border::rounded(ROUND),
         ..button::Style::default()
     }
 }
@@ -198,7 +205,7 @@ pub fn quiet(_: &Theme, status: button::Status) -> button::Style {
 /// Where a note is written.
 pub fn page(_: &Theme, _: text_editor::Status) -> text_editor::Style {
     text_editor::Style {
-        background: Background::Color(faded(Color::BLACK, 0.45)),
+        background: Background::Color(faded(Color::BLACK, 0.28)),
         border: hairline(),
         placeholder: faded(MUTED, 0.75),
         value: INK,
@@ -232,6 +239,7 @@ pub fn lit_row(lit: f32) -> impl Fn(&Theme, button::Status) -> button::Style {
         button::Style {
             background: Some(Background::Color(faded(INK, (0.08 * lit).max(hover)))),
             text_color: INK,
+            border: iced::border::rounded(ROUND),
             ..button::Style::default()
         }
     }
@@ -244,6 +252,7 @@ pub fn pressable(_: &Theme, status: button::Status) -> button::Style {
     button::Style {
         background: pressed.then(|| Background::Color(faded(signal(), 0.14))),
         text_color: INK,
+        border: iced::border::rounded(ROUND),
         ..button::Style::default()
     }
 }
@@ -251,18 +260,17 @@ pub fn pressable(_: &Theme, status: button::Status) -> button::Style {
 /// A card that is lit by `amount`, from 0 to 1, so it can fade in and out.
 pub fn card_lit(amount: f32) -> impl Fn(&Theme) -> container::Style {
     move |_| {
-        let amount = amount.clamp(0.0, 1.0);
-        container::background(faded(INK, 0.015 + 0.02 * amount)).border(Border {
-            color: faded(INK, 0.09 + 0.13 * amount),
-            ..hairline()
-        })
+        let light = 0.035 + 0.02 * amount.clamp(0.0, 1.0);
+        container::background(faded(INK, light)).border(iced::border::rounded(ROUNDER))
     }
 }
 
-/// A small label with a border, such as a hotkey.
+/// A small picture on a plate of its own colour.
+pub fn plate(color: Color) -> impl Fn(&Theme) -> container::Style {
+    move |_| container::background(faded(color, 0.15)).border(iced::border::rounded(ROUND))
+}
+
+/// A small label, such as a hotkey.
 pub fn chip(_: &Theme) -> container::Style {
-    container::background(faded(INK, 0.04)).border(Border {
-        color: faded(INK, 0.2),
-        ..hairline()
-    })
+    container::background(faded(INK, 0.08)).border(iced::border::rounded(6))
 }

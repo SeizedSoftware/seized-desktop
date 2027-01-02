@@ -23,6 +23,7 @@ use super::{
     state::{Input, Monitor, Order},
 };
 use crate::{
+    icons::{Glyph, glyph},
     theme::{BOLD, FONT, INK, MUTED, PENDING, faded, signal, size, styles},
     widgets::panel::{framed, header, hint, rule, vertical_rule},
 };
@@ -140,7 +141,7 @@ fn search(monitor: &Monitor) -> Element<'_, Input> {
             .style(styles::tool(monitor.order == order))
     };
     row![
-        text(">").font(BOLD).size(size::ITEM).color(signal()),
+        glyph(Glyph::Search, 18.0, MUTED),
         field,
         order("Processor", Order::Processor),
         order("Memory", Order::Memory),

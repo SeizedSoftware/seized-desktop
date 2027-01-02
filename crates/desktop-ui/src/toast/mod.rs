@@ -186,7 +186,13 @@ fn draw(toast: &Toast, _: window::Id) -> Element<'_, Message> {
         .padding([0, 20])
         .center_y(Fill)
         .width(Fill)
-        .style(styles::panel)
+        .style(|_: &iced::Theme| {
+            container::background(theme::PANEL).border(
+                iced::border::rounded(theme::ROUNDER)
+                    .width(1)
+                    .color(theme::faded(INK, 0.14)),
+            )
+        })
         .into()
 }
 

@@ -17,7 +17,7 @@ use iced::{
     widget::{button, container, progress_bar, slider, text},
 };
 
-use super::icons::{Glyph, glyph};
+use crate::icons::{Glyph, glyph};
 use crate::theme::{BOLD, INK, MUTED, PANEL, faded, signal, size};
 
 /// A button on the bar or in a panel: nothing but its content, until the
@@ -33,6 +33,7 @@ fn quiet(lit: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
         button::Style {
             background: (light > 0.0).then(|| Background::Color(faded(INK, light))),
             text_color: INK,
+            border: iced::border::rounded(crate::theme::ROUND),
             ..button::Style::default()
         }
     }
@@ -43,12 +44,12 @@ fn plate(_: &Theme) -> container::Style {
     container::background(faded(PANEL, 0.97)).border(Border {
         color: faded(INK, 0.18),
         width: 1.0,
-        radius: 0.0.into(),
+        radius: crate::theme::ROUND.into(),
     })
 }
 
 fn heading<'a, Message: 'a>(words: impl ToString) -> Element<'a, Message> {
-    text(words.to_string().to_uppercase())
+    text(words.to_string())
         .font(BOLD)
         .size(size::SMALL)
         .color(MUTED)
@@ -92,7 +93,7 @@ fn slider_style(_: &Theme, status: slider::Status) -> slider::Style {
         handle: slider::Handle {
             shape: slider::HandleShape::Rectangle {
                 width: 8,
-                border_radius: 0.0.into(),
+                border_radius: 4.0.into(),
             },
             background: Background::Color(if held { signal() } else { INK }),
             border_width: 0.0,

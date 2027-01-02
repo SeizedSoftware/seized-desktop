@@ -65,6 +65,7 @@ seized-desktop ──┬── desktop-ui ───────┐
 | `crates/desktop-ui/src/recording` | The frame and the button around a region that is being recorded or scrolled |
 | `crates/desktop-ui/src/toast` | The short message for tools without a window, and for errors |
 | `crates/desktop-ui/src/theme` | Colours, type and widget styles |
+| `crates/desktop-ui/src/icons.rs` | Every icon; the drawings from Lucide are in `assets/icons` |
 | `crates/desktop-ui/src/widgets` | Drawings shared between windows |
 | `assets` | Fonts, built into the binary |
 | `packaging` | The desktop entry and the icon |

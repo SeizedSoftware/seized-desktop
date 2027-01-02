@@ -1,6 +1,5 @@
-//! Seized Desktop's look: bone-white instruments on warm black, with one signal red.
-//!
-//! The colours and the typeface are those of seized.software's dark mode.
+//! Seized Desktop's look: warm white on soft black, round corners, and one accent
+//! for what is selected.
 
 pub mod styles;
 
@@ -9,11 +8,21 @@ use std::{
     sync::atomic::{AtomicU32, Ordering},
 };
 
-use iced::{Color, Font, Theme, color, font::Weight, theme::Palette};
+use iced::{
+    Color, Font, Size, Theme,
+    advanced::{
+        graphics::text::Paragraph,
+        text::{Alignment, LineHeight, Paragraph as _, Shaping, Text, Wrapping},
+    },
+    alignment::Vertical,
+    color,
+    font::Weight,
+    theme::Palette,
+};
 
-pub const FONT: Font = Font::with_name("IBM Plex Mono");
+pub const FONT: Font = Font::with_name("IBM Plex Sans");
 pub const BOLD: Font = Font {
-    weight: Weight::Bold,
+    weight: Weight::Semibold,
     ..FONT
 };
 
@@ -21,8 +30,8 @@ pub const BOLD: Font = Font {
 /// installed.
 pub fn fonts() -> Vec<Cow<'static, [u8]>> {
     vec![
-        include_bytes!("../../../../assets/fonts/IBMPlexMono-Regular.ttf").into(),
-        include_bytes!("../../../../assets/fonts/IBMPlexMono-Bold.ttf").into(),
+        include_bytes!("../../../../assets/fonts/IBMPlexSans-Regular.ttf").into(),
+        include_bytes!("../../../../assets/fonts/IBMPlexSans-SemiBold.ttf").into(),
     ]
 }
 
@@ -46,7 +55,28 @@ pub fn set_accent([red, green, blue]: [u8; 3]) {
 
 /// Not available yet.
 pub const PENDING: Color = color!(0xe0_a6_3a);
-pub const PANEL: Color = color!(0x12_10_0d);
+pub const PANEL: Color = color!(0x19_18_17);
+
+/// Of the corners of buttons and rows, and of the larger areas around them.
+pub const ROUND: f32 = 8.0;
+pub const ROUNDER: f32 = 14.0;
+
+/// How wide one line of text is.
+pub fn text_width(words: &str, size: f32, font: Font) -> f32 {
+    Paragraph::with_text(Text {
+        content: words,
+        bounds: Size::INFINITE,
+        size: size.into(),
+        line_height: LineHeight::default(),
+        font,
+        align_x: Alignment::Default,
+        align_y: Vertical::Top,
+        shaping: Shaping::Advanced,
+        wrapping: Wrapping::None,
+    })
+    .min_bounds()
+    .width
+}
 
 /// Type sizes.
 pub mod size {

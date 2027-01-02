@@ -8,7 +8,7 @@ use iced::{
 use super::state::{Input, Measured, Ruler, write};
 use crate::{
     eyedropper::Still,
-    theme::{INK, MUTED, PANEL, faded, signal, size},
+    theme::{FONT, INK, MUTED, PANEL, faded, signal, size, text_width},
     widgets::draw,
 };
 
@@ -118,8 +118,7 @@ fn label(frame: &mut Frame, measured: Measured, pointer: Point, scale: f32) {
         let (width, height) = (area.width as f32 / scale, area.height as f32 / scale);
         content += &format!("   ({width:.0} × {height:.0} at {:.0}%)", scale * 100.0);
     }
-    // IBM Plex Mono is 0.6 em wide.
-    let width = |text: &str| text.chars().count() as f32 * size::SMALL * 0.6;
+    let width = |words: &str| text_width(words, size::SMALL, FONT);
     let plate = Size::new(width(&content).max(width(HINT)) + 20.0, 52.0);
     let screen = frame.size();
     let side = |pointer: f32, length: f32, limit: f32| {

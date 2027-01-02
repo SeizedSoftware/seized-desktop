@@ -23,7 +23,12 @@ use crate::{
 const ENTRY: &str = include_str!("../../../../packaging/seized-desktop.desktop");
 const ICON: &[u8] = include_bytes!("../../../../packaging/seized-desktop.svg");
 /// The licences that come beside the program.
-const PAPERS: [&str; 3] = ["LICENSE", "THIRD-PARTY.txt", "IBM-Plex-Mono-OFL.txt"];
+const PAPERS: [&str; 4] = [
+    "LICENSE",
+    "THIRD-PARTY.txt",
+    "IBM-Plex-OFL.txt",
+    "LUCIDE-LICENSE.txt",
+];
 
 /// How much works on a desktop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

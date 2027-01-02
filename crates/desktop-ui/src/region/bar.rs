@@ -3,7 +3,7 @@
 use iced::{Point, Rectangle, Size};
 
 use super::{Next, Purpose, purpose::Choice};
-use crate::theme::size;
+use crate::theme::{self, size};
 
 const HEIGHT: f32 = 34.0;
 const GAP: f32 = 10.0;
@@ -66,9 +66,8 @@ pub fn buttons(selection: Rectangle, screen: Size, purpose: Purpose) -> Vec<Butt
     buttons
 }
 
-/// IBM Plex Mono is 0.6 em wide at every weight.
-pub fn text_width(text: &str) -> f32 {
-    text.chars().count() as f32 * size::SMALL * 0.6
+pub fn text_width(words: &str) -> f32 {
+    theme::text_width(words, size::SMALL, theme::FONT)
 }
 
 #[cfg(test)]

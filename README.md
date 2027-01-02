@@ -85,12 +85,15 @@ seized-desktop monitors                     # list the monitors
 ### Menu
 
 Super+D opens the menu over the whole screen. The tools are in six sections, by what they do: Screenshots, Read the
-screen, Video, Files, Write and keep, and Assist. The arrow keys go up and down a section, and left and right to the
+screen, Video, Files, Notes and text, and This computer. The arrow keys go up and down a section, and left and right to the
 section beside it. The selected tool shows large on the right, with its hotkey. Typing searches everything at once.
 
 The menu finds more than tools. Type the first letters of an installed program and press Enter to open it. Type a sum, such
 as `18% of 250`, `(3+4)*12` or `sqrt(2)`, or a conversion, such as `12 km in miles` or `70 f in c`, and Enter copies the
 answer. Units of length, weight, volume, time, speed, data and temperature work; currencies do not.
+
+Lock, sleep, log out, restart and power off are at the bottom. Typing `sleep`, `poweroff`, `shutdown`, `reboot` or `lock`
+finds them too, and so do the Dutch words. What closes your programs asks for a second Enter or click.
 
 ### Editor
 
@@ -447,7 +450,8 @@ help: [CONTRIBUTING.md](CONTRIBUTING.md).
 ## License
 
 Seized Desktop is free software under the GNU Affero General Public License, version 3 or (at your option) any later
-version: see [LICENSE](LICENSE). The bundled IBM Plex Mono fonts are under the
+version: see [LICENSE](LICENSE). The bundled icons are from Lucide, under the
+[ISC licence](assets/icons/LICENSE), the IBM Plex fonts are under the
 [SIL Open Font License 1.1](assets/fonts/OFL.txt), and the emoji names are from emojibase-data under the
 [MIT License](assets/emoji/LICENSE-emojibase). Each release archive has the licences of the libraries it contains in
 `THIRD-PARTY.txt`.

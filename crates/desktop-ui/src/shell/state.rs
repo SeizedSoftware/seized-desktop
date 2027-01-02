@@ -19,11 +19,8 @@ use desktop_core::{
 use iced::Point;
 use iced_layershell::reexport::{Anchor, KeyboardInteractivity, Layer};
 
-use super::{
-    icons::Picture,
-    surface::{Spec, Surface, along, corner, margin_from},
-};
-use crate::{menu::Picked, widgets::motion::Spring};
+use super::surface::{Spec, Surface, along, corner, margin_from};
+use crate::{icons::Picture, menu::Picked, widgets::motion::Spring};
 
 /// How long a notice shows when its program does not say.
 const READ: Duration = Duration::from_secs(6);

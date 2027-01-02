@@ -2,7 +2,6 @@
 //! menu, all in one program that stays. It draws and decides; the caller's
 //! [`Host`] acts.
 
-mod icons;
 mod state;
 mod surface;
 mod view;
@@ -298,6 +297,7 @@ impl Windows {
                 self.host.free_screen();
                 self.host.act(match picked {
                     Picked::Window(id) => Order::Window(id, WindowAction::Activate),
+                    Picked::Leave(how) => Order::Leave(how),
                     picked => Order::Start {
                         picked,
                         from_menu: true,

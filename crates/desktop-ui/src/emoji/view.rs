@@ -14,6 +14,7 @@ use iced::{
 
 use super::state::{COLUMNS, Input, Picker};
 use crate::{
+    icons::{Glyph, glyph},
     theme::{BOLD, INK, MUTED, faded, signal, size, styles},
     widgets::panel::{framed, hint, rule, vertical_rule},
 };
@@ -25,7 +26,7 @@ const EMOJI: iced::Font = iced::Font::with_name("Noto Color Emoji");
 
 pub fn view(picker: &Picker) -> Element<'_, Input> {
     let search = row![
-        text(">").font(BOLD).size(size::PROMPT).color(signal()),
+        glyph(Glyph::Search, 24.0, MUTED),
         text_input(
             "Find an emoji or a symbol, such as thumbs, arrow or euro",
             &picker.query
@@ -130,7 +131,7 @@ fn grid(picker: &Picker) -> Element<'_, Input> {
                         style.border = iced::Border {
                             color: faded(signal(), 0.8),
                             width: 1.0,
-                            radius: 0.0.into(),
+                            radius: crate::theme::ROUND.into(),
                         };
                     }
                     style
@@ -166,7 +167,7 @@ fn details(picker: &Picker) -> Element<'_, Input> {
         .height(FillPortion(3))
         .style(styles::screen);
     let words = column![
-        text(glyph.group.label().to_uppercase())
+        text(glyph.group.label())
             .font(BOLD)
             .size(size::SMALL)
             .color(signal()),

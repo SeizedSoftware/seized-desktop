@@ -297,6 +297,25 @@ impl Leave {
         }
     }
 
+    /// Other words people look for it with, in English and in Dutch.
+    pub fn words(self) -> &'static [&'static str] {
+        match self {
+            Self::Lock => &["lock screen", "vergrendelen"],
+            Self::Suspend => &["suspend", "standby", "slaapstand"],
+            Self::LogOut => &["logoff", "sign out", "afmelden", "uitloggen"],
+            Self::Restart => &["reboot", "herstarten", "opnieuw opstarten"],
+            Self::PowerOff => &[
+                "shut down",
+                "turn off",
+                "switch off",
+                "halt",
+                "afsluiten",
+                "uitzetten",
+                "uitschakelen",
+            ],
+        }
+    }
+
     /// Whether programs close, so unsaved work could be lost.
     pub fn is_final(self) -> bool {
         matches!(self, Self::LogOut | Self::Restart | Self::PowerOff)

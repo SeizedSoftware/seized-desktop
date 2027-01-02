@@ -21,7 +21,7 @@ use crate::{
     control,
     error::Error,
     output::clipboard as clipboard_output,
-    shell::{SHELL, says},
+    shell::{self, SHELL, says},
     single::{Lock, OVERLAY},
 };
 
@@ -78,7 +78,8 @@ fn again<L>(
 
 /// Opens the menu once and starts what was picked. Gives the tool it started.
 fn once(overlay: Option<Lock>, start_at: Option<ToolId>) -> Result<Option<ToolId>, Error> {
-    let monitors = Capturer::connect()?.monitors();
+    // Only for a drawing: the menu is of use where screenshots do not work.
+    let monitors = Capturer::connect().map_or_else(|_| Vec::new(), |one| one.monitors());
     let installed = apps::installed();
     // A file that cannot be read is no reason to have no menu. It is only
     // written again when the user arranges something.
@@ -106,6 +107,11 @@ fn once(overlay: Option<Lock>, start_at: Option<ToolId>) -> Result<Option<ToolId
             drop(overlay);
             clipboard_output::copy_text(&answer)?;
             toast::say(Notice::new(format!("Copied {answer}"), ""))?;
+            return Ok(None);
+        }
+        Some(Picked::Leave(how)) => {
+            drop(overlay);
+            shell::leave(how)?;
             return Ok(None);
         }
         // This menu has no windows to pick: only the shell follows them.

@@ -16,7 +16,7 @@ use crate::{
 
 pub fn view(chooser: &Chooser) -> Element<'_, Input> {
     let title = row![
-        text("CAPTURE WINDOW")
+        text("Capture window")
             .font(BOLD)
             .size(size::BODY)
             .color(signal()),

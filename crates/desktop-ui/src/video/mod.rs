@@ -119,7 +119,7 @@ pub fn open(source: Arc<dyn Source>) -> Result<bool, VideoError> {
     .style(|_, _| window::style())
     .subscription(|editor: &Editor| {
         // Smooth while something moves, and calm otherwise.
-        let moving = editor.is_playing() || editor.since_opened() < Duration::from_millis(1200);
+        let moving = editor.is_playing();
         let every = Duration::from_millis(if moving { 16 } else { 40 });
         Subscription::batch([
             event::listen_with(|event, _, _| {

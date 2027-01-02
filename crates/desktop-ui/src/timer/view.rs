@@ -1,5 +1,6 @@
 //! Draws the timer window.
 
+use desktop_core::ToolId;
 use desktop_core::timer::Timer;
 use iced::{
     Alignment::Center,
@@ -11,6 +12,7 @@ use iced::{
 
 use super::state::{Input, Timers};
 use crate::{
+    icons::{Glyph, glyph},
     theme::{BOLD, FONT, MUTED, PENDING, signal, size, styles},
     widgets::panel::{framed, header, hint, rule, vertical_rule},
 };
@@ -19,7 +21,7 @@ pub const PROMPT: &str = "prompt";
 
 pub fn view(timers: &Timers) -> Element<'_, Input> {
     let prompt = row![
-        text(">").font(BOLD).size(size::PROMPT).color(signal()),
+        glyph(Glyph::Tool(ToolId::Timer), 24.0, MUTED),
         text_input("10m tea", &timers.query)
             .id(PROMPT)
             .on_input(Input::Type)

@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 
 use desktop_core::{
     Hotkey, Module, ShellConfig, Target, Tool, ToolId,
+    desk::Leave,
     desktop::Monitor,
     search::{self, App, Entry, Open},
     shell::{Accent, Density},
@@ -144,6 +145,8 @@ pub enum Input {
     /// The wheel turned: up is negative.
     Scroll(isize),
     StartSelected,
+    /// Puts the computer away. What closes programs has to come twice.
+    Leave(Leave),
     Close,
     Tick(Instant),
     /// Wait for a key combination to use as the target's hotkey.
@@ -199,9 +202,10 @@ pub struct Menu {
     apps: Vec<App>,
     list: Choice,
     pub recording: Option<Recording>,
+    /// What the user has to ask for once more.
+    pub sure: Option<Leave>,
     hotkeys: Vec<(Target, Hotkey)>,
     pub motion: Motion,
-    frames: u32,
     selected_at: Instant,
     now: Instant,
 }
@@ -229,9 +233,9 @@ impl Menu {
             apps,
             list: Choice::default(),
             recording: None,
+            sure: None,
             hotkeys,
             motion: Motion::new(),
-            frames: 0,
             selected_at: now,
             now,
         };
@@ -243,7 +247,21 @@ impl Menu {
     }
 
     pub fn update(&mut self, input: Input) -> Effect {
+        let sure = self.sure;
+        // Anything else the user does means no.
+        if !matches!(input, Input::Tick(_) | Input::Key(..)) {
+            self.sure = None;
+        }
         match input {
+            Input::Leave(how) => {
+                if how.is_final() && sure != Some(how) {
+                    self.sure = Some(how);
+                    return Effect::None;
+                }
+                return Effect::Pick(Picked::Leave(how));
+            }
+            // The first time it only takes the question away.
+            Input::Close if sure.is_some() => {}
             Input::Search(query) => {
                 self.query = query;
                 if self.is_browsing() {
@@ -283,6 +301,11 @@ impl Menu {
             Input::StartSelected if self.is_arranging => return self.arrange(false),
             Input::StartSelected => {
                 let picked = match self.current() {
+                    Some(Entry::Leave(how)) => {
+                        let how = *how;
+                        self.sure = sure;
+                        return self.update(Input::Leave(how));
+                    }
                     Some(Entry::Tool(tool)) if tool.is_ready() => Picked::Tool(tool.id),
                     Some(Entry::Window(window)) => Picked::Window(window.id),
                     Some(Entry::App(app)) => Picked::App(app.id.clone()),
@@ -364,7 +387,6 @@ impl Menu {
                 }
                 self.now = now;
                 self.motion.step(now);
-                self.frames = self.frames.saturating_add(1);
             }
         }
         Effect::None
@@ -580,9 +602,6 @@ impl Menu {
         }
     }
 
-    /// How long the menu has been on screen. Counted in frames, because the
-    /// graphics driver takes a moment to start and would swallow the opening
-    /// movement if the clock ran meanwhile.
     pub fn hotkey(&self, target: Target) -> Option<&Hotkey> {
         self.hotkeys
             .iter()
@@ -630,10 +649,6 @@ impl Menu {
             _ => return Effect::None,
         };
         self.update(input)
-    }
-
-    pub fn since_opened(&self) -> Duration {
-        FRAME * self.frames
     }
 
     /// Whether something on screen still moves: the highlight, the fade of
@@ -741,6 +756,29 @@ mod tests {
             }],
             Vec::new(),
         )
+    }
+
+    #[test]
+    fn what_closes_programs_is_asked_twice() {
+        let mut menu = menu();
+        assert_eq!(
+            menu.update(Input::Leave(Leave::Suspend)),
+            Effect::Pick(Picked::Leave(Leave::Suspend))
+        );
+        menu.update(Input::Search("poweroff".into()));
+        assert_eq!(menu.update(Input::StartSelected), Effect::None);
+        assert_eq!(menu.sure, Some(Leave::PowerOff));
+        // Time may pass, but another key means no.
+        menu.update(Input::Tick(Instant::now()));
+        menu.update(Input::Search("power off".into()));
+        assert_eq!(menu.update(Input::StartSelected), Effect::None);
+        assert_eq!(menu.update(Input::Close), Effect::None);
+        assert_eq!(menu.update(Input::StartSelected), Effect::None);
+        assert_eq!(
+            menu.update(Input::StartSelected),
+            Effect::Pick(Picked::Leave(Leave::PowerOff))
+        );
+        assert_eq!(menu.update(Input::Close), Effect::Close);
     }
 
     #[test]

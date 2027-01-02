@@ -12,7 +12,8 @@ use iced::{
     widget::{button, container, mouse_area, row, space, text, text::Wrapping},
 };
 
-use super::{INDENT, name_size};
+use super::{INDENT, Shape, plate, row_sizes, tint};
+use crate::icons::Glyph;
 use crate::{
     menu::state::{Grabbed, Input, Menu},
     theme::{INK, MUTED, PANEL, faded, signal, size, styles},
@@ -20,7 +21,7 @@ use crate::{
 };
 
 /// What there is to do, and how everything looks.
-pub fn bar(menu: &Menu) -> Element<'_, Input> {
+pub fn bar(menu: &Menu, zoom: f32) -> Element<'_, Input> {
     let look = &menu.config.look;
     let accents = Accent::ALL.map(|(_, accent)| {
         let [red, green, blue] = accent.0;
@@ -44,7 +45,7 @@ pub fn bar(menu: &Menu) -> Element<'_, Input> {
     });
     let content = row![
         text("Drag tools and sections to where you want them, or a tool to the top to pin it.")
-            .size(size::SMALL)
+            .size(size::SMALL * zoom)
             .wrapping(Wrapping::None),
         space::horizontal(),
         text("Accent").size(size::SMALL).color(MUTED),
@@ -80,7 +81,8 @@ pub fn footer<'a>() -> Element<'a, Input> {
     .into()
 }
 
-pub fn tile<'a>(menu: &'a Menu, tool: &'static Tool, height: f32, lit: f32) -> Element<'a, Input> {
+pub fn tile<'a>(menu: &'a Menu, tool: &'static Tool, shape: Shape, lit: f32) -> Element<'a, Input> {
+    let (side, size) = row_sizes(shape);
     let home = &menu.config.home;
     let is_hidden = home.is_hidden(tool);
     let is_grabbed = menu.grabbed == Some(Grabbed::Tool(tool));
@@ -90,7 +92,7 @@ pub fn tile<'a>(menu: &'a Menu, tool: &'static Tool, height: f32, lit: f32) -> E
         _ => faded(INK, 0.86),
     };
     let name = text(tool.name)
-        .size(name_size(height))
+        .size(size)
         .color(color)
         .wrapping(Wrapping::None);
     let pin = if home.is_pinned(tool) {
@@ -100,13 +102,18 @@ pub fn tile<'a>(menu: &'a Menu, tool: &'static Tool, height: f32, lit: f32) -> E
     };
     let shown = if is_hidden { "hidden" } else { "shown" };
     let content = row![
+        plate(
+            Glyph::Tool(tool.id),
+            faded(tint(tool.module), if is_hidden { 0.4 } else { 1.0 }),
+            side
+        ),
         container(name).clip(true).width(Fill),
         chip(pin, home.is_pinned(tool), Input::Pin(tool)),
         chip(shown, is_hidden, Input::Hide(tool)),
     ]
     .spacing(8)
     .align_y(Center)
-    .height(height)
+    .height(shape.tile)
     .padding(Padding::ZERO.left(INDENT).right(8));
     let content = container(content).style(move |theme: &Theme| {
         if is_grabbed {
@@ -134,7 +141,7 @@ pub fn chip<'a>(words: &'a str, is_on: bool, message: Input) -> Element<'a, Inpu
                 border: Border {
                     color: faded(color, 0.5),
                     width: 1.0,
-                    radius: 0.0.into(),
+                    radius: crate::theme::ROUND.into(),
                 },
                 ..button::Style::default()
             }
@@ -165,6 +172,6 @@ pub fn held(_: &Theme) -> container::Style {
     container::background(super::mix(PANEL, INK, 0.12)).border(Border {
         color: signal(),
         width: 1.0,
-        radius: 0.0.into(),
+        radius: crate::theme::ROUND.into(),
     })
 }

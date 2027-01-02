@@ -12,6 +12,10 @@ What changed in each version. Versions before 0.21.0 were not public.
   key.
 - Two copies on one computer no longer mix: the one that shows the bar, or that you install, takes over your hotkeys,
   the clipboard history and the start at login, and says so.
+- The home looks friendlier: a normal typeface, an icon and a few plain words for every tool, round corners, and larger
+  words on a large screen. The other windows follow.
+- Lock, sleep, log out, restart and power off from the home: at the bottom, or by typing `sleep` or `poweroff`.
+- The home also opens where screenshots do not work.
 - Arrange the home: pin, move and hide tools with Ctrl+E.
 - Sync notes, snippets, your own tools and setups through a folder of your choice.
 - A lock screen, `seized-desktop lock`, and "Seized Desktop" as a choice on the login screen.

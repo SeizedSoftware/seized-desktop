@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use desktop_core::{Rect, ToolId, desktop::Monitor};
 use iced::{
-    Color, Point, Rectangle, Renderer, Size, Theme, Vector, mouse,
+    Point, Rectangle, Renderer, Size, Theme, Vector, mouse,
     widget::canvas::{self, Frame, Geometry, Path, Stroke},
 };
 
@@ -33,7 +33,6 @@ impl<Message> canvas::Program<Message> for Scope<'_> {
         _: mouse::Cursor,
     ) -> Vec<Geometry> {
         let mut frame = Frame::new(renderer, bounds.size());
-        grid(&mut frame);
         match self.tool {
             ToolId::CaptureScreen => self.screens(&mut frame),
             ToolId::CaptureRegion => self.region(&mut frame),
@@ -819,21 +818,6 @@ impl Fit {
                 area.height as f32 * self.scale,
             ),
         )
-    }
-}
-
-fn grid(frame: &mut Frame) {
-    const STEP: f32 = 22.0;
-    let dot: Color = faded(INK, 0.1);
-    let size = frame.size();
-    let mut y = STEP / 2.0;
-    while y < size.height {
-        let mut x = STEP / 2.0;
-        while x < size.width {
-            frame.fill_rectangle(Point::new(x, y), Size::new(1.0, 1.0), dot);
-            x += STEP;
-        }
-        y += STEP;
     }
 }
 

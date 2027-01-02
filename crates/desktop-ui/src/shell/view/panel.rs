@@ -22,11 +22,9 @@ use iced::{
 
 use super::{cut, glyph_button, heading, plate, quiet, slider_style, toasts::notice};
 use crate::{
+    icons::{self, Glyph, glyph},
     menu::Picked,
-    shell::{
-        icons::{self, Glyph, glyph},
-        state::{Input, Panel, Shell, ago, month},
-    },
+    shell::state::{Input, Panel, Shell, ago, month},
     theme::{BOLD, FONT, INK, MUTED, PANEL, PENDING, signal, size, styles},
     widgets::{panel::rule, solid::solid},
 };
@@ -399,13 +397,6 @@ fn network(shell: &Shell) -> Element<'_, Input> {
 
 fn leave(shell: &Shell) -> Element<'_, Input> {
     let buttons = Leave::ALL.map(|how| {
-        let which = match how {
-            Leave::Lock => Glyph::Lock,
-            Leave::Suspend => Glyph::Moon,
-            Leave::LogOut => Glyph::LogOut,
-            Leave::Restart => Glyph::Restart,
-            Leave::PowerOff => Glyph::Power,
-        };
         let is_sure = shell.sure == Some(how);
         let (color, words) = if is_sure {
             (PANEL, "Sure?")
@@ -414,7 +405,7 @@ fn leave(shell: &Shell) -> Element<'_, Input> {
         };
         button(
             column![
-                glyph(which, 18.0, color),
+                glyph(how.into(), 18.0, color),
                 text(words)
                     .size(11)
                     .color(if is_sure { PANEL } else { MUTED })

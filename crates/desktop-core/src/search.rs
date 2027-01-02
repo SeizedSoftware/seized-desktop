@@ -1,7 +1,7 @@
-//! What the menu finds: tools, open windows, installed programs and answers to
-//! sums.
+//! What the menu finds: tools, open windows, installed programs, answers to
+//! sums, and ways to put the computer away.
 
-use crate::{calc, tools, tools::Tool};
+use crate::{calc, desk::Leave, tools, tools::Tool};
 
 /// An installed program.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,6 +30,7 @@ pub enum Entry {
     Tool(&'static Tool),
     Window(Open),
     App(App),
+    Leave(Leave),
     Answer(String),
 }
 
@@ -43,6 +44,11 @@ pub fn find(query: &str, windows: &[Open], apps: &[App]) -> Vec<Entry> {
         .filter_map(|tool| Some((tools::score(tool, &query)?, Entry::Tool(tool))))
         .collect();
     if !query.is_empty() {
+        found.extend(
+            Leave::ALL
+                .into_iter()
+                .filter_map(|how| Some((score_leave(how, &query)?, Entry::Leave(how)))),
+        );
         found.extend(windows.iter().filter_map(|window| {
             let score = score(&[&window.title, &window.app], &[], &query)?;
             Some((score, Entry::Window(window.clone())))
@@ -54,11 +60,40 @@ pub fn find(query: &str, windows: &[Open], apps: &[App]) -> Vec<Entry> {
     }
     // A stable sort, so equal matches keep their order: tools, and then a
     // window before the program that would open another one.
-    found.sort_by_key(|(score, _)| *score);
+    found.sort_by_key(|(score, entry)| {
+        let is_asked = matches!(entry, Entry::Leave(how) if is_asked_for(*how, &query));
+        (!is_asked, *score)
+    });
     answer
         .into_iter()
         .chain(found.into_iter().map(|(_, entry)| entry))
         .collect()
+}
+
+/// How well it matches, like [`score`]. Few letters find nothing: who types
+/// `s` for a screenshot should not get to put the computer to sleep.
+fn score_leave(how: Leave, query: &str) -> Option<u32> {
+    let query = without_spaces(query);
+    if query.chars().count() < 3 {
+        return None;
+    }
+    let starts = |words: &&str| without_spaces(words).starts_with(&query);
+    if starts(&how.name()) {
+        return Some(0);
+    }
+    how.words().iter().any(starts).then_some(1)
+}
+
+/// Whether the user typed all of it, so it is what they are after.
+fn is_asked_for(how: Leave, query: &str) -> bool {
+    let query = without_spaces(query);
+    let mut words = how.words().iter().copied().chain([how.name()]);
+    words.any(|words| without_spaces(words) == query)
+}
+
+/// `power off`, `Power off` and `poweroff` are the same.
+fn without_spaces(words: &str) -> String {
+    words.split_whitespace().collect::<String>().to_lowercase()
 }
 
 /// Lower is better. `None` means no match. A name that starts with the query goes
@@ -107,6 +142,7 @@ mod tests {
             Entry::Tool(tool) => tool.name.to_owned(),
             Entry::Window(window) => window.title,
             Entry::App(app) => app.name,
+            Entry::Leave(how) => how.name().to_owned(),
             Entry::Answer(answer) => answer,
         };
         find(query, &[], &apps).into_iter().map(name).collect()
@@ -143,6 +179,33 @@ mod tests {
         assert_eq!(find("ghent", &windows, &apps).len(), 1);
         let browsing = find("", &windows, &apps);
         assert!(browsing.iter().all(|one| matches!(one, Entry::Tool(_))));
+    }
+
+    #[test]
+    fn the_way_to_leave_comes_first_once_it_is_typed() {
+        for (query, name) in [
+            ("poweroff", "Power off"),
+            ("Power off", "Power off"),
+            ("shutdown", "Power off"),
+            ("afsluiten", "Power off"),
+            ("sleep", "Sleep"),
+            ("slaapstand", "Sleep"),
+            ("reboot", "Restart"),
+            ("logout", "Log out"),
+            ("lock", "Lock"),
+        ] {
+            assert_eq!(names(query)[0], name, "{query}");
+        }
+        let app = app("Sleep", "x");
+        assert!(matches!(find("sleep", &[], &[app])[0], Entry::Leave(_)));
+        // A few letters are not enough to end up there by accident.
+        for query in ["s", "p", "po", "lo", "screen"] {
+            let found = find(query, &[], &[]);
+            assert!(
+                !found.iter().any(|one| matches!(one, Entry::Leave(_))),
+                "{query}"
+            );
+        }
     }
 
     #[test]

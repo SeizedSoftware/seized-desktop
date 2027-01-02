@@ -140,7 +140,6 @@ pub struct Editor {
     pub format: Format,
     pictures: Vec<Picture>,
     expected: usize,
-    opened: Instant,
     /// While the new file is being written.
     pub progress: Option<f32>,
     pub problem: Option<String>,
@@ -168,7 +167,6 @@ impl Editor {
             format: Format::Same,
             pictures: Vec::new(),
             expected: expected.max(1),
-            opened: Instant::now(),
             progress: None,
             problem: None,
         }
@@ -216,10 +214,6 @@ impl Editor {
             Input::Key(key, modifiers) => return self.key(&key, modifiers),
         }
         Effect::None
-    }
-
-    pub fn since_opened(&self) -> Duration {
-        self.opened.elapsed()
     }
 
     pub fn is_playing(&self) -> bool {

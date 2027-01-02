@@ -11,10 +11,8 @@ use iced::{
 
 use super::{cut, glyph_button, plate, quiet};
 use crate::{
-    shell::{
-        icons::Glyph,
-        state::{Input, Kept, Shell, TOAST_SIZE},
-    },
+    icons::Glyph,
+    shell::state::{Input, Kept, Shell, TOAST_SIZE},
     theme::{BOLD, INK, MUTED, faded, signal, size},
 };
 

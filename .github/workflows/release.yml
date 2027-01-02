@@ -39,8 +39,9 @@ jobs:
           name="seized-desktop-$GITHUB_REF_NAME-linux-x86_64"
           mkdir -p "dist/$name"
           cp target/release/seized-desktop README.md LICENSE THIRD-PARTY.txt "dist/$name/"
-          # The fonts are inside the binary, and their licence must travel along.
-          cp assets/fonts/OFL.txt "dist/$name/IBM-Plex-Mono-OFL.txt"
+          # The fonts and icons are inside the binary, and their licences must travel along.
+          cp assets/fonts/OFL.txt "dist/$name/IBM-Plex-OFL.txt"
+          cp assets/icons/LICENSE "dist/$name/LUCIDE-LICENSE.txt"
           cd dist
           tar -czf "$name.tar.gz" "$name"
           ../packaging/installer.sh "$name" "$name.run"

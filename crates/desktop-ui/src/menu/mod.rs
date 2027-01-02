@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use desktop_core::{
     ShellConfig, Target, ToolId,
+    desk::Leave,
     desktop::Monitor,
     hotkey::HotkeyStore,
     search::{App, Open},
@@ -35,6 +36,8 @@ pub enum Picked {
     App(String),
     /// The answer to a sum, to copy.
     Answer(String),
+    /// Lock, sleep or end the session.
+    Leave(Leave),
 }
 
 /// What the window around the menu has to do.

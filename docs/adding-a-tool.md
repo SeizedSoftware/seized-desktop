@@ -49,8 +49,8 @@ To give it a hotkey, bind `seized-desktop tool <name>` in your desktop's keyboar
 
 A tool everyone gets is Rust code in this repository. In order:
 
-1. **Name it.** Add a `ToolId` and an entry in `ALL` in `crates/desktop-core/src/tools.rs`: the section (`Module`), the
-   name, a summary of one sentence, the command (`seized-desktop <word>`), search keywords and `Status::Ready`.
+1. **Name it.** Add a `ToolId` with its icon in `crates/desktop-ui/src/icons.rs`, and an entry in `ALL` in `crates/desktop-core/src/tools.rs`: the section (`Module`), the
+   name, a hint of a few words, a summary of one sentence, the command (`seized-desktop <word>`), search keywords and `Status::Ready`.
 2. **Give it a command.** Add a variant to `Command` in `crates/seized-desktop/src/cli.rs` and a file in
    `crates/seized-desktop/src/commands/` with a `run` function. Wire it in `commands/mod.rs`, and in `commands/menu.rs` so the
    menu starts it. If it opens a window, add it to the commands that take the overlay lock in `commands/mod.rs`.
