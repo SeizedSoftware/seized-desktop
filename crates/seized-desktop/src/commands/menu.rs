@@ -5,13 +5,12 @@ use desktop_core::{ShellConfig, ToolId, note::NoteKind, search::App};
 use desktop_ui::{
     back,
     menu::{self, Picked},
-    shell,
     toast::{self, Notice},
 };
 
 use super::{
-    catalogue, clipboard, color, convert, edit, emoji, hotkey, laser, mine, monitor, note, qr,
-    record, ruler, scroll, send, settings, shot, space, text, timer, video, welcome,
+    catalogue, clipboard, color, convert, desktop, edit, emoji, hotkey, laser, mine, monitor, note,
+    qr, record, ruler, scroll, send, settings, shot, space, text, timer, video, welcome,
 };
 
 /// How the menu tells a tool of the user's from a program.
@@ -84,7 +83,6 @@ fn once(overlay: Option<Lock>, start_at: Option<ToolId>) -> Result<Option<ToolId
     // A file that cannot be read is no reason to have no menu. It is only
     // written again when the user arranges something.
     let config = ShellConfig::load().unwrap_or_default();
-    shell::wear(&config.look);
     let save = |config: &ShellConfig| {
         if let Err(error) = config.save() {
             eprintln!("seized-desktop: {error}");
@@ -151,6 +149,7 @@ fn start(tool: ToolId, overlay: Option<Lock>) -> Result<(), Error> {
         ToolId::DiskSpace => space::run(None),
         ToolId::SystemMonitor => monitor::run(),
         ToolId::SendFiles => send::run(Vec::new()),
+        ToolId::Desktop => desktop::run(),
         ToolId::Settings => settings::run(),
         ToolId::Timer => timer::run(&[], overlay),
     }

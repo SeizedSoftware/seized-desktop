@@ -31,6 +31,7 @@ pub enum ToolId {
     DiskSpace,
     SystemMonitor,
     SendFiles,
+    Desktop,
     Settings,
 }
 
@@ -43,6 +44,7 @@ impl ToolId {
             Self::Catalogue
                 | Self::ClipboardHistory
                 | Self::ConvertPictures
+                | Self::Desktop
                 | Self::DiskSpace
                 | Self::EditVideo
                 | Self::Emoji
@@ -419,6 +421,28 @@ pub const ALL: &[Tool] = &[
         keywords: &[
             "cpu", "memory", "ram", "gpu", "network", "process", "kill", "task", "manager",
             "awake", "caffeine",
+        ],
+        status: Status::Ready,
+    },
+    Tool {
+        id: ToolId::Desktop,
+        module: Module::Assist,
+        name: "Your desktop",
+        summary: "The bar, wallpaper, theme, accent, tiling and widgets, with a preview. Keeps whole setups by name.",
+        command: "seized-desktop desktop",
+        keywords: &[
+            "shell",
+            "bar",
+            "panel",
+            "dock",
+            "taskbar",
+            "wallpaper",
+            "theme",
+            "accent",
+            "tiling",
+            "widgets",
+            "setup",
+            "customize",
         ],
         status: Status::Ready,
     },

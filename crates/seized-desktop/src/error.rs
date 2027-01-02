@@ -144,6 +144,12 @@ pub enum Error {
     Shell(#[source] io::Error),
     #[error("could not change a setting of COSMIC")]
     Cosmic(#[source] io::Error),
+    #[error(transparent)]
+    ShellConfig(#[from] desktop_core::shell::ShellConfigError),
+    #[error(transparent)]
+    Wear(#[from] desktop_shell::cosmic::WearError),
+    #[error(transparent)]
+    Desktop(#[from] desktop_ui::desktop::DesktopError),
     /// A message that says it all.
     #[error("{0}")]
     Said(String),

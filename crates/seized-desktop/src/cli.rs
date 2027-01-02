@@ -25,6 +25,13 @@ pub enum Command {
         #[arg(value_enum)]
         switch: Option<ShellSwitch>,
     },
+    /// Arrange the bar, the wallpaper, the theme and the widgets
+    Desktop,
+    /// Keep the whole arrangement under a name, or use one you kept
+    Setup {
+        #[command(subcommand)]
+        action: Option<SetupAction>,
+    },
     #[command(name = crate::shell::watch::WATCH_COMMAND, hide = true)]
     WatchShell,
     #[command(name = crate::shell::watch::SERVE_COMMAND, hide = true)]
@@ -195,6 +202,7 @@ pub enum HotkeyTarget {
     SystemMonitor,
     SendFiles,
     Timer,
+    Desktop,
     Settings,
 }
 
@@ -221,6 +229,7 @@ impl From<HotkeyTarget> for Target {
             HotkeyTarget::DiskSpace => Self::Tool(ToolId::DiskSpace),
             HotkeyTarget::SystemMonitor => Self::Tool(ToolId::SystemMonitor),
             HotkeyTarget::SendFiles => Self::Tool(ToolId::SendFiles),
+            HotkeyTarget::Desktop => Self::Tool(ToolId::Desktop),
             HotkeyTarget::Settings => Self::Tool(ToolId::Settings),
             HotkeyTarget::Timer => Self::Tool(ToolId::Timer),
             HotkeyTarget::Clipboard => Self::Tool(ToolId::ClipboardHistory),
@@ -291,6 +300,18 @@ pub enum ShellSwitch {
     On,
     /// Stop it, and put COSMIC's panel and dock back
     Off,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum SetupAction {
+    /// The names (the default)
+    List,
+    /// Change to this one
+    Use { name: String },
+    /// Keep what there is now under this name
+    Save { name: String },
+    /// Delete this one
+    Remove { name: String },
 }
 
 #[derive(Debug, Args)]

@@ -292,7 +292,7 @@ fn controls(shell: &Shell) -> Element<'_, Input> {
     let tool = |words, tool| wide(words, Input::Start(Picked::Tool(tool)));
     content = content.push(
         row![
-            tool("Your desktop", ToolId::Settings),
+            tool("Your desktop", ToolId::Desktop),
             tool("Settings", ToolId::Settings)
         ]
         .spacing(8),

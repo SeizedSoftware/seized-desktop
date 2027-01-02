@@ -102,6 +102,18 @@ impl Cosmic {
         files.find_map(|file| fs::read_to_string(file).ok())
     }
 
+    /// The picture behind the windows, when there is one.
+    pub fn wallpaper(&self) -> Option<PathBuf> {
+        let is_dark = self.get(DARK).is_none_or(|dark| dark.trim() == "true");
+        let [any, dark, light] = WALLPAPERS;
+        let entry = self
+            .get(if is_dark { dark } else { light })
+            .or_else(|| self.get(any))?;
+        let (_, rest) = entry.split_once("Path(\"")?;
+        let (path, _) = rest.split_once('"')?;
+        Some(path.into())
+    }
+
     /// Changes it, and reads it back to be sure.
     pub fn set(&self, key: Key, value: &str) -> io::Result<()> {
         let path = self.own.join(key.path());

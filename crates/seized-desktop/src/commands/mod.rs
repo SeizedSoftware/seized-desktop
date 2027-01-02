@@ -5,6 +5,7 @@ mod clipboard;
 mod color;
 mod convert;
 mod delivery;
+pub mod desktop;
 mod edit;
 mod emoji;
 pub mod hotkey;
@@ -28,7 +29,7 @@ mod timer;
 mod video;
 mod welcome;
 
-use desktop_core::note::NoteKind;
+use desktop_core::{note::NoteKind, shell::ShellConfig};
 
 use crate::{
     cli::{Cli, Command, ShotTarget},
@@ -54,6 +55,8 @@ pub fn run(cli: Cli) -> Result<(), Error> {
 }
 
 fn start(command: Command) -> Result<(), Error> {
+    // A file with a mistake in it is no reason not to start.
+    desktop_ui::shell::wear(&ShellConfig::load().unwrap_or_default().look);
     let opens_overlay = matches!(
         &command,
         Command::Menu
@@ -66,6 +69,7 @@ fn start(command: Command) -> Result<(), Error> {
             | Command::Qr(_)
             | Command::Ruler(_)
             | Command::Settings
+            | Command::Desktop
             | Command::Catalogue
             | Command::Video { .. }
             | Command::Convert { .. }
@@ -106,6 +110,8 @@ fn start(command: Command) -> Result<(), Error> {
         Command::Emoji => emoji::run(overlay),
         Command::Laser { switch } => laser::run(switch),
         Command::Settings => settings::run(),
+        Command::Desktop => desktop::run(),
+        Command::Setup { action } => desktop::setup(action),
         Command::Catalogue => catalogue::run(overlay),
         Command::Ruler(args) => ruler::run(&args, overlay),
         Command::Qr(args) => qr::run(&args, overlay),

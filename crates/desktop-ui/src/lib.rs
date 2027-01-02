@@ -5,6 +5,7 @@
 
 pub mod catalogue;
 pub mod convert;
+pub mod desktop;
 pub mod editor;
 pub mod emoji;
 pub mod eyedropper;

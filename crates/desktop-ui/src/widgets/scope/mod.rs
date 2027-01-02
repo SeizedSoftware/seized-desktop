@@ -53,6 +53,7 @@ impl<Message> canvas::Program<Message> for Scope<'_> {
             ToolId::ReadCode => self.code(&mut frame),
             ToolId::CaptureScroll => self.scrolling(&mut frame),
             ToolId::Ruler => self.ruler(&mut frame),
+            ToolId::Desktop => self.desk(&mut frame),
             ToolId::Settings => self.sliders(&mut frame),
             ToolId::Snippets => self.typing(&mut frame),
             ToolId::Emoji => self.glyphs(&mut frame),
@@ -366,6 +367,57 @@ impl Scope<'_> {
             draw::line(frame, Point::new(left, y), knob, INK, 2.0);
             let size = Size::new(12.0, 22.0);
             frame.fill_rectangle(knob - Vector::new(6.0, 11.0), size, signal());
+        }
+    }
+
+    /// A bar that goes round the edges of a screen, with two windows that make
+    /// room for it.
+    fn desk(&self, frame: &mut Frame) {
+        let area = frame.size();
+        let screen = Size::new(area.width * 0.68, area.height * 0.62);
+        let corner = Point::new(area.width * 0.16, area.height * 0.19);
+        draw::outline(frame, corner, screen, faded(INK, 0.55), 1.0);
+
+        let turn = self.cycle(8.0) * 4.0;
+        // It rests at each edge, and then slides out and in at the next one.
+        let (edge, moved) = (turn as usize, turn.fract());
+        let out = 1.0 - ease(((moved * 6.0).min(1.0)).min(((1.0 - moved) * 6.0).min(1.0)));
+        let thick = 15.0 * (1.0 - out);
+        let (at, size) = match edge {
+            0 => (
+                Vector::new(0.0, screen.height - thick),
+                Size::new(screen.width, thick),
+            ),
+            1 => (Vector::ZERO, Size::new(thick, screen.height)),
+            2 => (Vector::ZERO, Size::new(screen.width, thick)),
+            _ => (
+                Vector::new(screen.width - thick, 0.0),
+                Size::new(thick, screen.height),
+            ),
+        };
+        frame.fill_rectangle(corner + at, size, signal());
+
+        let gap = 9.0;
+        let (mut free, mut room) = (Vector::new(gap, gap), screen);
+        match edge {
+            0 => room.height -= thick,
+            1 => {
+                free.x += thick;
+                room.width -= thick;
+            }
+            2 => {
+                free.y += thick;
+                room.height -= thick;
+            }
+            _ => room.width -= thick,
+        }
+        let (width, height) = (room.width - 3.0 * gap, room.height - 2.0 * gap);
+        let wide = width * 0.6;
+        for (x, width) in [(0.0, wide), (wide + gap, width - wide)] {
+            let at = corner + free + Vector::new(x, 0.0);
+            let size = Size::new(width, height);
+            frame.fill_rectangle(at, size, faded(INK, 0.07));
+            draw::outline(frame, at, size, faded(INK, 0.4), 1.0);
         }
     }
 
