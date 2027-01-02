@@ -119,6 +119,11 @@ pub fn install(yes: bool) -> Result<(), Error> {
     copy(&places).map_err(Error::Install)?;
     println!("Installed in {}", places.program.display());
     move_hotkeys(&places.program);
+    if clipboard::is_on() {
+        // The helper of an older copy goes on until somebody stops it.
+        clipboard::stop_helper()?;
+        run_installed(&places.program, &["clipboard", "on"]);
+    }
     offer_packages(yes);
     let wants_shell = was_on
         || fit == Fit::Everything
@@ -129,8 +134,7 @@ pub fn install(yes: bool) -> Result<(), Error> {
             );
     if wants_shell {
         // From its new place, which is the one to start at each login.
-        let started = Command::new(&places.program).args(["shell", "on"]).status();
-        if !started.is_ok_and(|status| status.success()) {
+        if !run_installed(&places.program, &["shell", "on"]) {
             return Err(Error::Said(
                 "it is installed, but the bar did not start; COSMIC's panel is still there".into(),
             ));
@@ -144,6 +148,11 @@ pub fn install(yes: bool) -> Result<(), Error> {
         places.program.display()
     );
     Ok(())
+}
+
+fn run_installed(program: &Path, arguments: &[&str]) -> bool {
+    let status = Command::new(program).args(arguments).status();
+    status.is_ok_and(|status| status.success())
 }
 
 fn copy(places: &Places) -> io::Result<()> {

@@ -103,7 +103,7 @@ fn start_helper() -> Result<(), Error> {
     helper::start(&["clipboard", "watch"]).map_err(Error::ClipboardHelper)
 }
 
-fn stop_helper() -> Result<(), Error> {
+pub fn stop_helper() -> Result<(), Error> {
     if !control::send(HELPER, "stop") {
         return Ok(());
     }
