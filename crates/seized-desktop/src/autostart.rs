@@ -25,6 +25,12 @@ pub const SHELL: Entry = Entry {
     name: "Seized Desktop shell",
 };
 
+/// Gives COSMIC its panel back when the computer stopped before we could.
+pub const PANEL: Entry = Entry {
+    file: "seized-desktop-panel.desktop",
+    name: "Seized Desktop gives the panel back",
+};
+
 impl Entry {
     pub fn is_enabled(&self) -> bool {
         self.path().is_ok_and(|path| path.exists())
@@ -52,7 +58,8 @@ impl Entry {
     }
 }
 
-fn content(name: &str, program: &Path, arguments: &str) -> String {
+/// A program as an `Exec=` line names it.
+pub fn quoted(program: &Path) -> String {
     let mut quoted = String::new();
     for character in program.to_string_lossy().chars() {
         match character {
@@ -64,9 +71,14 @@ fn content(name: &str, program: &Path, arguments: &str) -> String {
         }
         quoted.push(character);
     }
+    format!("\"{quoted}\"")
+}
+
+fn content(name: &str, program: &Path, arguments: &str) -> String {
     format!(
         "[Desktop Entry]\nType=Application\nName={name}\n\
-         Exec=\"{quoted}\" {arguments}\nNoDisplay=true\n"
+         Exec={} {arguments}\nNoDisplay=true\n",
+        quoted(program)
     )
 }
 

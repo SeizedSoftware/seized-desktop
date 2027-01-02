@@ -158,6 +158,23 @@ pub fn stop(name: &str, force: bool) -> Result<(), String> {
     result
 }
 
+/// A program called `name` that the process `above` started, or one that it
+/// started did.
+pub fn started_below(above: i32, name: &str) -> Option<i32> {
+    let is_below = |mut id: i32| {
+        while let Some(parent) = started_by(id) {
+            if parent == above {
+                return true;
+            }
+            id = parent;
+        }
+        false
+    };
+    let mut all = processes().into_iter();
+    all.find(|one| one.name == name && is_below(one.id))
+        .map(|one| one.id)
+}
+
 /// The programs of this user called `name` that one called `parent` started.
 pub fn children(parent: &str, name: &str) -> Vec<Pid> {
     let all = processes();

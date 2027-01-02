@@ -25,6 +25,7 @@ mod recall;
 mod scan;
 mod secret;
 mod send;
+mod session;
 mod shelf;
 mod shell;
 mod single;
@@ -50,6 +51,7 @@ fn main() -> ExitCode {
                     action: Some(ClipboardAction::Watch)
                 }
                 | Command::ServeShell
+                | Command::Session { .. }
                 | Command::LockScreen
         )
     );

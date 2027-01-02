@@ -20,6 +20,7 @@ use signal_hook::{
 
 use super::SHELL;
 use crate::{
+    autostart,
     control::{self, Listener},
     error::Error,
     helper, meters,
@@ -29,6 +30,8 @@ use crate::{
 /// The two hidden commands: this one, and the shell that it looks after.
 pub const WATCH_COMMAND: &str = "watch-shell";
 pub const SERVE_COMMAND: &str = "serve-shell";
+/// Also hidden.
+pub const PANEL_COMMAND: &str = "give-panel-back";
 
 /// Names the socket and the lock of the one that watches.
 const WATCH: &str = "seized-desktop-shell-watch";
@@ -185,9 +188,18 @@ fn end(shell: &mut Child, events: &mpsc::Receiver<Event>) {
     let _ = shell.wait();
 }
 
+/// For the login after a computer that lost its power while ours had the place
+/// of COSMIC's panel.
+pub fn give_panel_back() -> Result<(), Error> {
+    if is_running() {
+        return Ok(());
+    }
+    panel(true)
+}
+
 /// Shows COSMIC's own panel and dock as the user had them, or neither. On
 /// another desktop it does nothing.
-fn panel(shown: bool) -> Result<(), Error> {
+pub fn panel(shown: bool) -> Result<(), Error> {
     let Some(cosmic) = Cosmic::open().filter(Cosmic::is_here) else {
         return Ok(());
     };
@@ -197,8 +209,11 @@ fn panel(shown: bool) -> Result<(), Error> {
         if was_away {
             notices_back();
         }
-        Ok(())
+        autostart::PANEL.disable().map_err(Error::Autostart)
     } else {
+        autostart::PANEL
+            .enable(PANEL_COMMAND)
+            .map_err(Error::Autostart)?;
         cosmic.set(PANELS, "[]").map_err(Error::Cosmic)
     }
 }

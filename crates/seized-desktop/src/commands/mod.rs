@@ -103,6 +103,12 @@ fn start(command: Command) -> Result<(), Error> {
         Command::Shell { switch } => shell::run(switch),
         Command::WatchShell => crate::shell::watch::run(),
         Command::ServeShell => crate::shell::watch::serve_watched(),
+        Command::GivePanelBack => crate::shell::watch::give_panel_back(),
+        Command::Session { entry: false } => crate::session::run(),
+        Command::Session { entry: true } => {
+            print!("{}", crate::session::entry()?);
+            Ok(())
+        }
         Command::Say { words } => crate::shell::say(&words),
         Command::Record(args) => record::run(args, overlay),
         Command::Shot { target } => match target {

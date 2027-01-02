@@ -43,6 +43,14 @@ pub enum Command {
     WatchShell,
     #[command(name = crate::shell::watch::SERVE_COMMAND, hide = true)]
     ServeShell,
+    #[command(name = crate::shell::watch::PANEL_COMMAND, hide = true)]
+    GivePanelBack,
+    /// Start a whole desktop session, as the login screen does
+    Session {
+        /// Print the entry for the login screen instead
+        #[arg(long)]
+        entry: bool,
+    },
     /// Show a short message
     #[command(hide = true)]
     Say { words: String },

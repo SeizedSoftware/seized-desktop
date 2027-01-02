@@ -142,6 +142,8 @@ pub enum Error {
     Desk(#[from] desktop_shell::ShellError),
     #[error("could not keep the shell running")]
     Shell(#[source] io::Error),
+    #[error("could not start COSMIC")]
+    Session(#[source] io::Error),
     #[error("could not change a setting of COSMIC")]
     Cosmic(#[source] io::Error),
     #[error(transparent)]
