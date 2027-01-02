@@ -12,8 +12,9 @@ What changed in each version. Versions before 0.21.0 were not public.
   key.
 - Two copies on one computer no longer mix: the one that shows the bar, or that you install, takes over your hotkeys,
   the clipboard history and the start at login, and says so.
-- The home looks friendlier: a normal typeface, an icon and a few plain words for every tool, round corners, and larger
-  words on a large screen. The other windows follow.
+- A new home: large covers for tools, open windows and programs, in several sizes, with a page for every section and the
+  background in the colors of the selected cover. Arrow keys, mouse wheel and touchpad move through it.
+- Friendlier windows: a normal typeface, round corners, and larger words on a large screen.
 - Lock, sleep, log out, restart and power off from the home: at the bottom, or by typing `sleep` or `poweroff`.
 - The home also opens where screenshots do not work.
 - Arrange the home: pin, move and hide tools with Ctrl+E.

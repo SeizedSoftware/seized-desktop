@@ -1,5 +1,6 @@
 //! Small pictures: those we draw ourselves, and those of programs.
 
+use ::image::{DynamicImage, RgbaImage};
 use desktop_core::{
     ToolId,
     desk::{Battery, Icon, Leave, Network, Volume},
@@ -37,7 +38,7 @@ pub enum Glyph {
 }
 
 impl Glyph {
-    fn lines(self) -> &'static str {
+    pub fn lines(self) -> &'static str {
         match self {
             Self::Home => include_str!("../../../assets/icons/layout-dashboard.svg"),
             Self::Bell => include_str!("../../../assets/icons/bell.svg"),
@@ -192,6 +193,21 @@ pub fn battery<'a, Message: 'a>(battery: Battery, size: f32, color: Color) -> El
     draw(&lines, size, color)
 }
 
+/// The bar shows pictures at a third of their size or less. The graphics card
+/// would skip pixels of a large one, so that is made smaller first.
+fn small(width: u32, height: u32, rgba: Vec<u8>) -> image::Handle {
+    const LARGEST: u32 = 64;
+    if width.max(height) > LARGEST
+        && let Some(large) = RgbaImage::from_raw(width, height, rgba.clone())
+    {
+        let small = DynamicImage::from(large)
+            .thumbnail(LARGEST, LARGEST)
+            .into_rgba8();
+        return image::Handle::from_rgba(small.width(), small.height(), small.into_raw());
+    }
+    image::Handle::from_rgba(width, height, rgba)
+}
+
 /// The picture of a program, ready to draw.
 #[derive(Debug, Clone)]
 pub enum Picture {
@@ -209,7 +225,7 @@ impl Picture {
                 width,
                 height,
                 rgba,
-            } => Self::Pixels(image::Handle::from_rgba(*width, *height, rgba.clone())),
+            } => Self::Pixels(small(*width, *height, rgba.clone())),
             Icon::None | Icon::Named(_) => Self::Letter(
                 name.chars()
                     .find(|letter| letter.is_alphanumeric())

@@ -269,7 +269,7 @@ pub struct Vitals {
 }
 
 /// Ends or pauses the session.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Leave {
     Lock,
     Suspend,

@@ -715,9 +715,21 @@ impl Shell {
                 let app = program.map_or(&window.app, |program| &program.name).clone();
                 let has_title = !window.title.trim().is_empty();
                 let title = if has_title { &window.title } else { &app }.clone();
-                let id = window.id;
-                Open { id, title, app }
+                Open {
+                    id: window.id,
+                    title,
+                    app,
+                    program: program.map_or_else(String::new, |program| program.id.clone()),
+                }
             })
+            .collect()
+    }
+
+    /// The pictures of all programs, by id.
+    pub fn icons(&self) -> HashMap<String, desk::Icon> {
+        let programs = self.programs.iter();
+        programs
+            .map(|program| (program.id.clone(), program.icon.clone()))
             .collect()
     }
 

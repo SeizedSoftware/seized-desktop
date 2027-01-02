@@ -49,7 +49,8 @@ seized-desktop ──┬── desktop-ui ───────┐
 | `crates/desktop-ui/src/shell` | The bar, its panels, notices and widgets: `state.rs` decides, `surface.rs` says which windows there are, `view` draws |
 | `crates/desktop-ui/src/desktop` | The page to arrange the desktop, in the same way; `preview.rs` draws the small desktop |
 | `crates/desktop-ui/src/lock` | The lock screen, in the same way |
-| `crates/desktop-ui/src/menu` | The menu: `state.rs` decides, `view.rs` draws the six sections |
+| `crates/desktop-ui/src/menu` | The home: `state.rs` decides, `pages.rs` places the tiles, `wall.rs` draws them and `view.rs` everything around them |
+| `crates/desktop-ui/src/covers.rs` | The covers on the tiles, made from `assets/covers` and the icons of programs |
 | `crates/desktop-ui/src/video` | The video editor: parts, crop, mute; `timeline.rs` draws the timeline and the crop |
 | `crates/desktop-ui/src/widgets/motion.rs` | How windows open: easing, the grid, the sweeping line, the curtain, the brackets |
 | `crates/desktop-ui/src/history` | The clipboard history: `state.rs` decides, `view.rs` draws |

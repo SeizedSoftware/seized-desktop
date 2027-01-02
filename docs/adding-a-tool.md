@@ -59,7 +59,9 @@ A tool everyone gets is Rust code in this repository. In order:
    `widgets::panel::framed` so it fills the screen and opens like the others, and the colours and sizes in `theme`.
 4. **Let it have a hotkey.** Add it to `HotkeyTarget` in `cli.rs` and to the test in
    `crates/desktop-core/src/hotkey.rs`.
-5. **Show it in the menu preview** in `crates/desktop-ui/src/widgets/scope/mod.rs`.
+5. **Draw its cover**: an SVG in `assets/covers/`, named like the command, and a line for it in `drawing` in
+   `crates/desktop-ui/src/covers.rs`. Draw the object only, on nothing: the program adds the background in the color of the
+   section, and the name. Use shapes, no text, as the computer may not have the font.
 6. **Explain it** in the README, and add an ADR in `docs/adr/` when it decides something others should know.
 
 Work that belongs to a system service (capture, recording, the clipboard) goes in its own crate; see

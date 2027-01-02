@@ -92,6 +92,16 @@ impl Module {
         }
     }
 
+    /// The same in one word, for where there is little room.
+    pub const fn short(self) -> &'static str {
+        match self {
+            Self::Screen => "Screen",
+            Self::Write => "Notes",
+            Self::Assist => "Computer",
+            _ => self.label(),
+        }
+    }
+
     /// One line on what its tools are for.
     pub const fn about(self) -> &'static str {
         match self {
@@ -152,7 +162,7 @@ pub const ALL: &[Tool] = &[
         module: Module::Screenshots,
         name: "Capture region",
         hint: "Drag a box and mark it up",
-        summary: "The screen freezes. Drag a box, draw on it in the editor, then copy, save or pin it.",
+        summary: "Drag a box on the frozen screen. Then draw on it in the editor, and copy, save or pin it.",
         command: "seized-desktop shot region",
         keywords: &[
             "screenshot",

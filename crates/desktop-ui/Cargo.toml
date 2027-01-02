@@ -13,6 +13,7 @@ iced.workspace = true
 iced_layershell.workspace = true
 iced_sessionlock.workspace = true
 image.workspace = true
+resvg.workspace = true
 desktop-annotate.workspace = true
 desktop-core.workspace = true
 thiserror.workspace = true

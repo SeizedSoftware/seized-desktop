@@ -3,7 +3,7 @@
 An all-in-one desktop toolbox for Linux on Wayland, in one Rust binary. It replaces everyday utilities one tool at a
 time, and on COSMIC it can be the desktop itself: the bar, the home, the notifications and the lock screen. Part of [Seized Software](https://seized.software).
 
-![The Seized Desktop menu: a search field, the tools in six sections and a large preview of the selected one](docs/images/menu.png)
+![The Seized Desktop home: large covers of the tools, open windows and programs, with the sections along the top](docs/images/menu.png)
 
 ## Status
 
@@ -84,9 +84,13 @@ seized-desktop monitors                     # list the monitors
 
 ### Menu
 
-Super+D opens the menu over the whole screen. The tools are in six sections, by what they do: Screenshots, Read the
-screen, Video, Files, Notes and text, and This computer. The arrow keys go up and down a section, and left and right to the
-section beside it. The selected tool shows large on the right, with its hotkey. Typing searches everything at once.
+Super+D opens the menu over the whole screen. Every tool has a cover, and the background takes the colors of the selected
+one. The first page has your pinned tools, open windows, usual programs and tools. Each section has a page of its own after
+it: Screenshots, Read the screen, Video, Files, Notes and text, and This computer, and then all your programs.
+
+The arrow keys go to the cover beside, above or below, and on to the next page. Page Up, Page Down, the mouse wheel and the
+names along the top turn a whole page. Typing searches everything at once. The best result is the large cover, and Enter
+opens it. The bottom line says what the selected tool does, and sets its hotkey.
 
 The menu finds more than tools. Type the first letters of an installed program and press Enter to open it. Type a sum, such
 as `18% of 250`, `(3+4)*12` or `sqrt(2)`, or a conversion, such as `12 km in miles` or `70 f in c`, and Enter copies the
@@ -350,7 +354,7 @@ themselves.
 - **The bar** has your workspaces, pinned programs, open windows, tray icons, timers, sound, network, battery, clock and
   notifications. Right-click a window to close, move or pin it. Click the sound or the network for the volume, Wi-Fi, the
   brightness and the power buttons.
-- **The home** is the menu, already open behind everything. Ctrl+E arranges it: pin up to four tools at the top, move tools
+- **The home** is the menu, already open behind everything. Ctrl+E arranges it: pin up to four tools, which come first, move tools
   and sections, and hide what you do not use. Search still finds what is hidden, and your open windows too. The Super key
   opens it while our bar is on. "Super opens the home" on the page below gives that key back to COSMIC's launcher.
 - **Notifications** show in the corner and wait in the list behind the bell. Quiet shows only urgent ones.

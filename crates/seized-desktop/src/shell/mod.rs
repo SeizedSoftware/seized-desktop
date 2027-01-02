@@ -1,7 +1,7 @@
 //! The shell that stays: brings the window the news from the system, and does
 //! what the user asks of it.
 
-mod icons;
+pub mod icons;
 pub mod news;
 pub mod watch;
 
@@ -17,7 +17,6 @@ use std::{
     time::Duration,
 };
 
-use desktop_capture::Capturer;
 use desktop_core::{
     ShellConfig, ToolId,
     desk::Leave,
@@ -175,9 +174,9 @@ impl shell::Host for Host {
 
     fn menu(&mut self) -> MenuContent {
         MenuContent {
-            monitors: Capturer::connect().map_or_else(|_| Vec::new(), |one| one.monitors()),
             hotkeys: hotkey::store(),
             apps: menu::listed(&apps::installed()),
+            scale: menu::scale(),
         }
     }
 

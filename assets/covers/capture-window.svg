@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+<stop stop-color="#5b6cf0"/>
+<stop offset=".5" stop-color="#ff8fa0"/>
+<stop offset="1" stop-color="#ffc98a"/>
+</linearGradient>
+</defs>
+<g opacity=".45">
+<rect x="120" y="64" width="260" height="170" rx="14" fill="#000" opacity=".25"/>
+<rect x="110" y="50" width="260" height="170" rx="14" fill="#fff"/>
+<path d="M110 84V64a14 14 0 0 1 14-14h232a14 14 0 0 1 14 14v20z" fill="#e8ebf3"/>
+<g fill="#9aa3b8">
+<circle cx="130" cy="67" r="5"/>
+<circle cx="147" cy="67" r="5"/>
+<circle cx="164" cy="67" r="5"/>
+</g>
+</g>
+<g opacity=".7">
+<rect x="310" y="110" width="250" height="180" rx="14" fill="#000" opacity=".25"/>
+<rect x="300" y="96" width="250" height="180" rx="14" fill="#fff"/>
+<path d="M300 130V110a14 14 0 0 1 14-14h222a14 14 0 0 1 14 14v20z" fill="#e8ebf3"/>
+<g fill="#9aa3b8">
+<circle cx="320" cy="113" r="5"/>
+<circle cx="337" cy="113" r="5"/>
+<circle cx="354" cy="113" r="5"/>
+</g>
+</g>
+<rect x="196" y="98" width="270" height="190" rx="14" fill="#000" opacity=".25"/>
+<rect x="186" y="84" width="270" height="190" rx="14" fill="#fff"/>
+<path d="M186 118V98a14 14 0 0 1 14-14h242a14 14 0 0 1 14 14v20z" fill="#e8ebf3"/>
+<g fill="#9aa3b8">
+<circle cx="206" cy="101" r="5"/>
+<circle cx="223" cy="101" r="5"/>
+<circle cx="240" cy="101" r="5"/>
+</g>
+<svg x="186" y="118" width="270" height="156" viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice">
+<rect width="240" height="150" fill="url(#sky)"/>
+<circle cx="168" cy="62" r="24" fill="#fff3c4"/>
+<path d="M0 104 60 52l38 34 30-24 62 52H0z" fill="#8b3d8f"/>
+<path d="M60 52 98 86l-16 4-14-8-8 10-12-10z" fill="#f7c9d8"/>
+<path d="M0 112q60-26 120-4t120-8v50H0z" fill="#4a2470"/>
+<path d="M0 130q70-18 130 0t110-4v24H0z" fill="#2a1650"/>
+</svg>
+<rect x="176" y="74" width="290" height="210" rx="20" fill="none" stroke="#ffe27a" stroke-width="10"/>
+<path transform="translate(430 246) scale(1)" d="M0 0 0 62 15 49 26 74 38 69 27 44 47 43z" fill="#fff" stroke="#1b1030" stroke-width="5" stroke-linejoin="round"/>
+</svg>

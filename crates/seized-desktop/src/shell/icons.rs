@@ -13,8 +13,8 @@ use directories::BaseDirs;
 
 /// Every theme has this one behind it.
 const LAST: &str = "hicolor";
-/// Large enough to look sharp on the bar of a screen with small pixels.
-const SIZE: u32 = 64;
+/// Large enough to look sharp on a tile of the home.
+const SIZE: u32 = 128;
 /// Larger files are not icons, and would take long to read.
 const MOST: u64 = 2 << 20;
 
@@ -251,7 +251,7 @@ mod tests {
         put("Mine/48x48/apps/files.png", "");
         put("hicolor/scalable/apps/files.svg", "<svg/>");
         put("Other/16x16/apps/web.png", "");
-        put("Other/apps/64/web.png", "");
+        put("Other/apps/128/web.png", "");
         put("Other/256x256/apps/web.png", "");
         put("hicolor/scalable/apps/term.svg", "<svg/>");
         put("hicolor/512x512/apps/term.png", "");
@@ -262,7 +262,7 @@ mod tests {
             Some(path.to_string_lossy().into_owned())
         };
         assert_eq!(path("files").as_deref(), Some("Mine/48x48/apps/files.png"));
-        assert_eq!(path("web.png").as_deref(), Some("Other/apps/64/web.png"));
+        assert_eq!(path("web.png").as_deref(), Some("Other/apps/128/web.png"));
         assert_eq!(
             path("term-symbolic").as_deref(),
             Some("hicolor/scalable/apps/term.svg")

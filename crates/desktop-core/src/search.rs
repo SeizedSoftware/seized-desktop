@@ -23,6 +23,8 @@ pub struct Open {
     pub title: String,
     /// The name of its program.
     pub app: String,
+    /// The id of that, empty when it is not known.
+    pub program: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -172,6 +174,7 @@ mod tests {
             id: 7,
             title: "Trains to Ghent".into(),
             app: "Firefox".into(),
+            program: "firefox".into(),
         }];
         let apps = [app("Firefox", "internet")];
         let found = find("fire", &windows, &apps);

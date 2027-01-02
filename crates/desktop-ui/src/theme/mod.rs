@@ -78,6 +78,19 @@ pub fn text_width(words: &str, size: f32, font: Font) -> f32 {
     .width
 }
 
+/// `words` cut to what fits on one line of `room` pixels, with an ellipsis
+/// when it is cut.
+pub fn fit(words: &str, room: f32, size: f32, font: Font) -> String {
+    let fits = |words: &str| text_width(words, size, font) <= room;
+    if fits(words) {
+        return words.to_owned();
+    }
+    let ends: Vec<usize> = words.char_indices().map(|(at, _)| at).collect();
+    let cut = |end: usize| format!("{}…", words[..end].trim_end_matches([',', ';', ':', ' ']));
+    let count = ends.partition_point(|end| fits(&cut(*end)));
+    cut(count.checked_sub(1).map_or(0, |last| ends[last]))
+}
+
 /// Type sizes.
 pub mod size {
     pub const SMALL: f32 = 13.0;
@@ -104,4 +117,19 @@ pub fn theme() -> Theme {
             danger: signal(),
         },
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_title_is_cut_to_its_room() {
+        let title = "Trains from Ghent to Antwerp, and back again on a Sunday";
+        let fitted = fit(title, 120.0, 14.0, FONT);
+        assert!(fitted.ends_with('…'), "{fitted}");
+        assert!(text_width(&fitted, 14.0, FONT) <= 120.0);
+        assert!(fitted.len() > 8);
+        assert_eq!(fit("Short", 120.0, 14.0, FONT), "Short");
+    }
 }

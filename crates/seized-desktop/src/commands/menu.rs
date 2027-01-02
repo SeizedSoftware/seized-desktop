@@ -4,9 +4,10 @@ use desktop_capture::Capturer;
 use desktop_core::{ShellConfig, ToolId, note::NoteKind, search::App};
 use desktop_ui::{
     back,
-    menu::{self, Picked},
+    menu::{self, Content, Picked},
     toast::{self, Notice},
 };
+use jiff::Zoned;
 
 use super::{
     catalogue, clipboard, color, convert, desktop, edit, emoji, hotkey, laser, mine, monitor, note,
@@ -21,7 +22,7 @@ use crate::{
     control,
     error::Error,
     output::clipboard as clipboard_output,
-    shell::{self, SHELL, says},
+    shell::{self, SHELL, icons::Icons, news::read_clock, says},
     single::{Lock, OVERLAY},
 };
 
@@ -41,6 +42,14 @@ pub fn listed(installed: &[Installed]) -> Vec<App> {
         keywords: tool.keywords.clone(),
     }));
     listed
+}
+
+/// Pixels of the sharpest screen for each one of ours, so covers are sharp on
+/// all of them. One where that cannot be asked.
+pub fn scale() -> f32 {
+    let monitors = Capturer::connect().map_or_else(|_| Vec::new(), |one| one.monitors());
+    let scales = monitors.iter().map(|monitor| monitor.scale() as f32);
+    scales.fold(1.0, f32::max)
 }
 
 /// Opens the toolbox, then starts or copies what the user picked. A window
@@ -78,8 +87,6 @@ fn again<L>(
 
 /// Opens the menu once and starts what was picked. Gives the tool it started.
 fn once(overlay: Option<Lock>, start_at: Option<ToolId>) -> Result<Option<ToolId>, Error> {
-    // Only for a drawing: the menu is of use where screenshots do not work.
-    let monitors = Capturer::connect().map_or_else(|_| Vec::new(), |one| one.monitors());
     let installed = apps::installed();
     // A file that cannot be read is no reason to have no menu. It is only
     // written again when the user arranges something.
@@ -89,8 +96,18 @@ fn once(overlay: Option<Lock>, start_at: Option<ToolId>) -> Result<Option<ToolId
             eprintln!("seized-desktop: {error}");
         }
     };
-    let apps = listed(&installed);
-    let picked = menu::open(config, save, monitors, hotkey::store(), apps, start_at)?;
+    let icons = Icons::read();
+    let programs = apps::programs(&installed, |icon| icons.find(icon)).into_iter();
+    let content = Content {
+        // Only the shell follows the windows.
+        windows: Vec::new(),
+        apps: listed(&installed),
+        kept: config.bar.pinned.clone(),
+        icons: programs.map(|program| (program.id, program.icon)).collect(),
+        clock: read_clock(&Zoned::now(), false),
+        scale: scale(),
+    };
+    let picked = menu::open(config, save, hotkey::store(), content, start_at)?;
     let tool = match picked {
         Some(Picked::Tool(tool)) => tool,
         Some(Picked::App(id)) => {

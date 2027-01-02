@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+<g fill="#9fd0ff">
+<rect x="419.46" y="179.12" width="21.08" height="31" rx="4.34" transform="rotate(0 430 256)"/>
+<rect x="419.46" y="179.12" width="21.08" height="31" rx="4.34" transform="rotate(45 430 256)"/>
+<rect x="419.46" y="179.12" width="21.08" height="31" rx="4.34" transform="rotate(90 430 256)"/>
+<rect x="419.46" y="179.12" width="21.08" height="31" rx="4.34" transform="rotate(135 430 256)"/>
+<rect x="419.46" y="179.12" width="21.08" height="31" rx="4.34" transform="rotate(180 430 256)"/>
+<rect x="419.46" y="179.12" width="21.08" height="31" rx="4.34" transform="rotate(225 430 256)"/>
+<rect x="419.46" y="179.12" width="21.08" height="31" rx="4.34" transform="rotate(270 430 256)"/>
+<rect x="419.46" y="179.12" width="21.08" height="31" rx="4.34" transform="rotate(315 430 256)"/>
+<circle cx="430" cy="256" r="62"/>
+</g>
+<circle cx="430" cy="256" r="42.16" fill="#fff" opacity=".18"/>
+<circle cx="430" cy="256" r="22.32" fill="#1c4fb8"/>
+<g fill="#f2f7ff">
+<rect x="267" y="44" width="34" height="50" rx="7.00" transform="rotate(0 284 168)"/>
+<rect x="267" y="44" width="34" height="50" rx="7.00" transform="rotate(36 284 168)"/>
+<rect x="267" y="44" width="34" height="50" rx="7.00" transform="rotate(72 284 168)"/>
+<rect x="267" y="44" width="34" height="50" rx="7.00" transform="rotate(108 284 168)"/>
+<rect x="267" y="44" width="34" height="50" rx="7.00" transform="rotate(144 284 168)"/>
+<rect x="267" y="44" width="34" height="50" rx="7.00" transform="rotate(180 284 168)"/>
+<rect x="267" y="44" width="34" height="50" rx="7.00" transform="rotate(216 284 168)"/>
+<rect x="267" y="44" width="34" height="50" rx="7.00" transform="rotate(252 284 168)"/>
+<rect x="267" y="44" width="34" height="50" rx="7.00" transform="rotate(288 284 168)"/>
+<rect x="267" y="44" width="34" height="50" rx="7.00" transform="rotate(324 284 168)"/>
+<circle cx="284" cy="168" r="100"/>
+</g>
+<circle cx="284" cy="168" r="68" fill="#fff" opacity=".18"/>
+<circle cx="284" cy="168" r="36" fill="#1c4fb8"/>
+</svg>

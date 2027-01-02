@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+<path d="M320 190 L320 40 A150 150 0 0 1 395 60.09z" fill="hsl(0 85% 60%)"/>
+<path d="M320 190 L395 60.09 A150 150 0 0 1 449.90 115.00z" fill="hsl(30 85% 60%)"/>
+<path d="M320 190 L449.90 115.00 A150 150 0 0 1 470 190z" fill="hsl(60 85% 60%)"/>
+<path d="M320 190 L470 190 A150 150 0 0 1 449.90 265z" fill="hsl(90 85% 60%)"/>
+<path d="M320 190 L449.90 265 A150 150 0 0 1 395 319.90z" fill="hsl(120 85% 60%)"/>
+<path d="M320 190 L395 319.90 A150 150 0 0 1 320 340z" fill="hsl(150 85% 60%)"/>
+<path d="M320 190 L320 340 A150 150 0 0 1 245.00 319.90z" fill="hsl(180 85% 60%)"/>
+<path d="M320 190 L245.00 319.90 A150 150 0 0 1 190.09 265z" fill="hsl(210 85% 60%)"/>
+<path d="M320 190 L190.09 265 A150 150 0 0 1 170 190.00z" fill="hsl(240 85% 60%)"/>
+<path d="M320 190 L170 190.00 A150 150 0 0 1 190.09 114.99z" fill="hsl(270 85% 60%)"/>
+<path d="M320 190 L190.09 114.99 A150 150 0 0 1 244.99 60.09z" fill="hsl(300 85% 60%)"/>
+<path d="M320 190 L244.99 60.09 A150 150 0 0 1 320 40z" fill="hsl(330 85% 60%)"/>
+<circle cx="320" cy="190" r="66" fill="#fff"/>
+<circle cx="320" cy="190" r="50" fill="#ff5a5f"/>
+<g transform="translate(330 180) rotate(45)">
+<rect x="-15" y="-130" width="30" height="110" rx="6" fill="#e9fbff"/>
+<rect x="-15" y="-70" width="30" height="50" fill="#ff8a8d"/>
+<path d="M-10-20h20L0 6z" fill="#e9fbff"/>
+<rect x="-30" y="-146" width="60" height="22" rx="10" fill="#06343f"/>
+<rect x="-21" y="-206" width="42" height="66" rx="21" fill="#0b5566"/>
+</g>
+</svg>
